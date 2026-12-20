@@ -1,4 +1,4 @@
-# Baut index.html (MINERVA 6, Hauptversion) aus style.css + markup.html + icons.js + app.js (alles in diesem Ordner).
+# Baut index.html (MINERVA 6, Hauptversion) aus style.css + markup.html + icons.js + app.js + modules.js (alles in diesem Ordner).
 # Aufruf: python3 build/build.py
 import os
 d=os.path.dirname(os.path.abspath(__file__))
@@ -17,6 +17,6 @@ head='''<!DOCTYPE html>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 '''
 icons=r('icons.js').split('\n',1)[1]
-out=head+'<style>\n'+r('style.css')+'\n</style>\n</head>\n<body>\n'+r('markup.html')+'<script>\n{\n'+icons+'\n'+r('app.js')+'\n}\n</script>\n</body>\n</html>\n'
+out=head+'<style>\n'+r('style.css')+'\n</style>\n</head>\n<body>\n'+r('markup.html')+'<script>\n{\n'+icons+'\n'+r('app.js').replace('/* ---------- Laden ---------- */',r('modules.js')+'\n/* ---------- Laden ---------- */',1)+'\n}\n</script>\n</body>\n</html>\n'
 open(os.path.join(d,'..','index.html'),'w',encoding='utf-8').write(out)
 print('index.html gebaut,',len(out),'Zeichen')

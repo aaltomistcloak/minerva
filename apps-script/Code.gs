@@ -23,7 +23,7 @@
    ========================================================= */
 
 /** Versionsnummer – wird in CORE angezeigt. Ändert sie sich, läuft setup() einmal automatisch. */
-const VERSION = '6.1';
+const VERSION = '6.2';
 
 /** Adresse des App-Icons (PNG, öffentlich erreichbar). Leer lassen = kein Favicon. */
 const ICON_URL = 'https://lh3.googleusercontent.com/d/1kUGkI86wJMVYHv4-W37eGHyfqQvrAI1Q#.png';
@@ -2449,6 +2449,7 @@ function v6Boot() {
     personen: h.personen.map(function (p) { return { Name: p.Name, Beziehung: p.Beziehung }; }),
     bucket: (c.wuensche || []).map(function (b) { return { ID: String(b.ID), Titel: String(b.Titel || '') }; }),
     eingang: readTable_('Eingang').slice(-30).map(v6EingangOut_),
+    spotify: String(setting_('SPOTIFY', '')),
     termine: v6Termine_()
   };
 }
@@ -2655,6 +2656,77 @@ function v6News() {
   });
   cache.put('v6news', JSON.stringify(out), 1800);
   return out;
+}
+
+/* ---------- Finanzen (eigenes Sheet „MINERVA Finanzen“, ID in Einstellungen › FINANZ_SHEET_ID) ---------- */
+const V6_KONTEN = ['Depot', 'AVD', 'Tagesgeld', 'Giro', 'VWL'];
+function v6FinanzSS_() {
+  const id = String(setting_('FINANZ_SHEET_ID', ''));
+  if (!id) throw new Error('Finanzen-Sheet fehlt: in „Einstellungen“ die Zeile FINANZ_SHEET_ID ergänzen.');
+  return SpreadsheetApp.openById(id);
+}
+function v6FinanzTab_(ss, name, kopf) {
+  let sh = ss.getSheetByName(name);
+  if (!sh) { sh = ss.insertSheet(name); sh.getRange(1, 1, 1, kopf.length).setValues([kopf]).setFontWeight('bold'); sh.setFrozenRows(1); }
+  return sh;
+}
+function v6Monat_(v) {
+  if (v instanceof Date) return Utilities.formatDate(v, v6Tz_(), 'yyyy-MM');
+  const s = String(v == null ? '' : v).replace(/^'/, '').trim();
+  const m = s.match(/^(\d{4})-(\d{1,2})/); if (m) return m[1] + '-' + ('0' + m[2]).slice(-2);
+  const m2 = s.match(/^(\d{1,2})[./](\d{4})$/); if (m2) return m2[2] + '-' + ('0' + m2[1]).slice(-2);
+  return '';
+}
+/** Kontostände je Monat und Planwerte. Liest nur. */
+function v6Finanzen() {
+  let ss;
+  try { ss = v6FinanzSS_(); } catch (e) { return { fehler: e.message, konten: [], plan: {} }; }
+  const kt = v6FinanzTab_(ss, 'Kontostaende', ['Monat'].concat(V6_KONTEN, ['Notiz', 'Erfasst']));
+  const kv = kt.getDataRange().getValues(), kh = kv[0].map(String);
+  const konten = kv.slice(1).map(function (r) {
+    const o = { Monat: v6Monat_(r[kh.indexOf('Monat')]), Notiz: String(r[kh.indexOf('Notiz')] || '') };
+    V6_KONTEN.forEach(function (k) { const i = kh.indexOf(k); o[k] = i > -1 ? v6Zahl_(r[i]) : null; });
+    return o;
+  }).filter(function (o) { return o.Monat; }).sort(function (a, b) { return a.Monat < b.Monat ? -1 : 1; });
+  const plan = {};
+  const pt = ss.getSheetByName('Plan');
+  if (pt && pt.getLastRow() > 1) pt.getDataRange().getValues().slice(1).forEach(function (r) {
+    const k = String(r[0] || '').trim(); if (!k) return;
+    plan[k] = (r[1] instanceof Date) ? Utilities.formatDate(r[1], v6Tz_(), 'yyyy-MM-dd') : (typeof r[1] === 'number' ? r[1] : String(r[1]).replace(/^'/, ''));
+  });
+  return { konten: konten, plan: plan, url: ss.getUrl(), fehler: '' };
+}
+/** Trägt die Kontostände eines Monats ein. Gibt es den Monat schon, wird nur diese Zeile aktualisiert. */
+function v6FinanzMonat(monat, werte) {
+  return withLock_(function () {
+    const m = v6Monat_(monat); if (!m) throw new Error('Monat bitte als JJJJ-MM.');
+    const ss = v6FinanzSS_(), sh = v6FinanzTab_(ss, 'Kontostaende', ['Monat'].concat(V6_KONTEN, ['Notiz', 'Erfasst']));
+    let h0 = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
+    V6_KONTEN.forEach(function (k) { if (h0.indexOf(k) < 0) { sh.getRange(1, h0.length + 1).setValue(k).setFontWeight('bold'); h0.push(k); } });
+    const v = sh.getDataRange().getValues(), h = v[0].map(String);
+    const row = h.map(function (k) {
+      if (k === 'Monat') return "'" + m;
+      if (k === 'Erfasst') return new Date();
+      if (k === 'Notiz') return text_((werte || {}).Notiz, 500);
+      if (V6_KONTEN.indexOf(k) > -1) { const z = v6Zahl_((werte || {})[k]); return z == null ? '' : Math.round(z * 100) / 100; }
+      return '';
+    });
+    let at = -1;
+    for (let i = 1; i < v.length; i++) if (v6Monat_(v[i][h.indexOf('Monat')]) === m) { at = i + 1; break; }
+    if (at > 0) sh.getRange(at, 1, 1, row.length).setValues([row]); else sh.appendRow(row);
+    return v6Finanzen();
+  });
+}
+/** Einzelne Einstellungen aus MINERVA 6 (nur freigegebene Schlüssel). */
+function v6Einstellung(key, wert) {
+  return withLock_(function () {
+    const ok = { SPOTIFY: 'MINERVA 6: Schlaf-Playlist im Check-out' };
+    if (!ok[key]) throw new Error('Diese Einstellung lässt sich hier nicht ändern.');
+    const w = text_(wert, 300);
+    if (key === 'SPOTIFY' && w && !/^https:\/\/open\.spotify\.com\//.test(w)) throw new Error('Bitte einen Link von open.spotify.com einfügen.');
+    setSetting_(key, w, ok[key]);
+    return w;
+  });
 }
 
 /* ---------- Einmalig im Editor ausführen ---------- */

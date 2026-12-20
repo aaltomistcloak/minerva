@@ -51,8 +51,9 @@ const de=(n,d)=>n.toFixed(d).replace('.',',');
 /* ---------- Zustand ---------- */
 let S=null,TR=null,NEWS=null;            // Boot-Daten, Training, Nachrichten
 let TODAY=new Date(),TK=ds(TODAY);
-let ACT={},DAYS={},RATE=[],DONE={},TAG={},WHEEL={};
+let ACT={},DAYS={},RATE=[],DONE={},TAG={},WHEEL={},WMON='';
 let pend=['kopf','checkout'].includes(location.hash.slice(1))?location.hash.slice(1):'';if(pend)history.replaceState(null,'',location.pathname);
+let gOff=0;
 let route=(!pend&&location.hash.slice(1))||'heute',mode=autoMode(),rbTab='woche',rmin=false,editMin=false,water=true;
 let ovm='co',co={step:0,m:0,e:0,w:[],r:{},extra:{}},dumpItems=[],dumpDone=false,dumpBusy=false;
 function autoMode(){const h=new Date().getHours();return h>=4&&h<11?'morgen':(h>=17||h<4)?'abend':'mittag'}
@@ -65,15 +66,28 @@ function derive(){
  DONE={};S.routines.forEach(r=>DONE[r.ID]=new Set(S.doneHeute[r.ID]||[]));
  TAG=new Set(S.tagesstatus);
  const mon=TK.slice(0,7);const months=[...new Set(S.lebensrad.map(x=>x.Monat))].sort();const last=months.includes(mon)?mon:months.filter(m=>m<mon).pop();
- WHEEL={};AK.forEach(k=>WHEEL[k]=5);S.lebensrad.filter(x=>x.Monat===last).forEach(x=>{if(WHEEL[x.Bereich]!=null)WHEEL[x.Bereich]=x.Wert});
+ WMON=last||prevMon();WHEEL={};AK.forEach(k=>WHEEL[k]=last?5:wheelSuggest(k,WMON).v);S.lebensrad.filter(x=>x.Monat===last).forEach(x=>{if(WHEEL[x.Bereich]!=null)WHEEL[x.Bereich]=x.Wert});
 }
+const prevMon=()=>{const d=new Date(TODAY.getFullYear(),TODAY.getMonth()-1,1);return ds(d).slice(0,7)};
+const monName=m=>MO[+m.slice(5)-1]+' '+m.slice(0,4);
+/** Vorschlag fürs Lebensrad aus einem Monat: wie oft der Bereich vorkam (Check-out, Kopf leeren, bei Gesundheit auch Trainings)
+    und wie Freude/Energie im Schnitt bewertet waren. 8 Einträge im Monat zählen als „voll“. */
+function wheelSuggest(k,mon){const r=RATE.filter(x=>x.b===k&&x.d.slice(0,7)===mon);let n=r.length;
+ if(k==='gesund'&&TR&&TR.monate&&TR.monate[mon])n+=TR.monate[mon].trainings||0;
+ const vals=r.flatMap(x=>[x.f,x.e]).filter(v=>v!=null),q=vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:0;
+ const v=Math.max(1,Math.min(10,Math.round(2+6*Math.min(1,n/8)+2*q)));return {v,n,q}}
 const actArea=n=>AK.find(k=>ACT[k].includes(n))||(RATE.find(r=>r.a===n)||{}).b||'erholung';
 const rid=n=>(S.routines.find(r=>r.ID===n)||S.routines[n==='tag'?0:1]||{}).ID;
 function rSecs(r){return S.sections.filter(s=>s.RoutineID===r).map(s=>({s,it:S.steps.filter(x=>x.AbschnittID===s.ID&&(!rmin||x.Minimum))}))}
 function steps(r){return rSecs(r).flatMap(x=>x.it)}
 const routCount=r=>{const s=steps(r);return [s.filter(x=>DONE[r]&&DONE[r].has(x.ID)).length,s.length]};
 const suppDue=s=>!s.Tage.length||s.Tage.includes(TODAY.getDay());
-const suppOn=s=>TAG.has('supp:'+s.ID);
+/* Supplements hängen am Routine-Schritt „Vitamine“ o. ä.: ist der abgehakt, gelten die fälligen Supplements dieser Tageszeit als genommen. */
+const SUPP_RX=/vitamin|supplement|nahrungserg|kapsel|tablette|medikament|magnes/i;
+function suppStep(zeit){const r=rid(zeit==='abends'?'abend':'tag'),secs=S.sections.filter(x=>x.RoutineID===r).map(x=>x.ID);return S.steps.find(x=>secs.includes(x.AbschnittID)&&SUPP_RX.test(x.Schritt))||null}
+const suppViaRout=s=>{const st=suppStep(s.Zeit),r=rid(s.Zeit==='abends'?'abend':'tag');return !!(st&&DONE[r]&&DONE[r].has(st.ID))};
+const suppOn=s=>TAG.has('supp:'+s.ID)||suppViaRout(s);
+const suppNow=s=>suppDue(s)&&(s.Zeit!=='abends'||mode==='abend'||new Date().getHours()>=17);
 const sonOn=s=>TAG.has('sonntag:'+s.ID);
 
 /* ---------- Bausteine ---------- */
@@ -130,15 +144,18 @@ V.heute=()=>{const from=ds(add(TODAY,-6)),wk=RATE.filter(x=>x.d>=from).length,ms
  const areas=AK.filter(k=>RATE.some(x=>x.d>=from&&x.b===k));
  return head('Guten Tag, '+esc(S.name),'<div class="seg sm" role="group" aria-label="Tageszeit" style="margin:0">'+[['morgen','Morgens','sunrise'],['mittag','Mittags','sun'],['abend','Abends','moon']].map(x=>'<button data-act="mode" data-m="'+x[0]+'" aria-pressed="'+(mode===x[0])+'" style="display:inline-flex;align-items:center;gap:6px">'+ic(x[2],15)+x[1]+'</button>').join('')+'</div><button class="cta" data-act="dump">'+ic('mic',18)+'Kopf leeren</button>')+'<div class="g">'+
  card('w8','',hero()+(water&&mode!=='abend'?'<button class="water" data-act="water">'+ic('drop',15)+'Zeit für ein Glas Wasser</button>':''),null,'dk hero2')+
+ (monDue()?card('w12','','<div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap"><span class="ico">'+ic('cal',18)+'</span><div style="flex:1;min-width:200px"><b style="font-size:16px">Monats-Check-in für '+monName(prevMon())+'</b><div class="s" style="margin-top:2px">Lebensrad bestätigen, Kontostände, Gesundheitsdaten. Etwa 5 Minuten.</div></div><button class="btn p" data-go="monat" style="min-height:44px">Starten</button></div>'):'')+
  card('w4','Heute <span style="font-weight:400;color:var(--ink-3);margin-left:6px">'+WTL[TODAY.getDay()]+', '+TODAY.getDate()+'. '+MO[TODAY.getMonth()]+'</span>',calCard())+
  card('w3 kpi','','<div class="lab">Diese Woche gemacht</div><div class="num">'+cnt(wk)+'</div><div class="sub2">'+(areas.length?areas.map(k=>dot(k)).join(''):'aus Check-out und Kopf leeren')+'</div>')+
  card('w3 kpi','','<div class="lab">Stimmung, 7 Tage</div><div class="num" style="display:flex;align-items:center;gap:10px">'+(avg?mood(avg,26)+ML[avg]:'–')+'</div><div class="sub2">'+(best?'am besten: '+WTL[pd(best).getDay()]:'noch kein Check-out')+'</div>')+
  card('w3 kpi','','<div class="lab">Training, '+MO[TODAY.getMonth()]+'</div><div class="num">'+(tm?cnt(tm.trainings):TR?'0':'…')+'</div><div class="sub2">'+ic('bike',14)+(rad?de(rad,0)+' km Rad':'kein Rad')+(TR&&TR.letztes?' · zuletzt '+pd(TR.letztes).getDate()+'.'+(pd(TR.letztes).getMonth()+1)+'.':'')+'</div>')+
- card('w3 kpi supk','','<div class="lab">Supplements heute</div><div class="sq">'+S.supplements.filter(suppDue).map(x=>'<button class="'+(suppOn(x)?'on':'')+'" data-act="supp" data-id="'+esc(x.ID)+'" aria-label="'+esc(x.Name+', '+x.Zeit)+'" aria-pressed="'+suppOn(x)+'">'+esc(x.Kurz||x.Name.slice(0,2))+'</button>').join('')+'</div>')+
+ suppTile()+
  card('w8',yrTitle(),yearGrid())+
  card('w4','Was dir guttut, 30 Tage',energyList(3))+
  '</div>'};
 
+function suppTile(){const open=S.supplements.filter(x=>suppNow(x)&&!suppOn(x));
+ return card('w3 kpi supk','','<div class="lab">Supplements</div>'+(open.length?'<div class="sq">'+open.map(x=>'<button data-act="supp" data-id="'+esc(x.ID)+'" aria-label="'+esc(x.Name+' genommen')+'">'+esc(x.Kurz||x.Name.slice(0,2))+'</button>').join('')+'</div><div class="sub2">noch offen, antippen wenn genommen</div>':'<div class="num" style="display:flex;align-items:center;gap:8px;font-size:22px">'+ic('check',22)+'Alles genommen</div><div class="sub2">'+(suppStep('morgens')?'über „'+esc(suppStep('morgens').Schritt)+'“ in der Routine':'heute erledigt')+'</div>'))}
 /* ---------- Check-out ---------- */
 function coHtml(){const s=co.step,N=4,ab=rid('abend');let b='';
  if(s===0)b='<h2>Wie war dein Tag?</h2><div class="mrow"><div class="lab">Stimmung</div><div class="moods">'+[1,2,3,4,5].map(m=>'<button data-act="coMood" data-m="'+m+'" aria-pressed="'+(co.m===m)+'"><i class="mood" style="background:'+MC[m]+'"></i>'+ML[m]+'</button>').join('')+'</div></div>'+
@@ -199,12 +216,13 @@ V.rueckblick=()=>{const days=rbTab==='woche'?7:30,st=energyStats(30);
  let path='',dots='';pts.forEach((m,i)=>{if(m==null)return;const [x,y]=xy(i,m);path+=(path?' L':'M')+x.toFixed(1)+' '+y.toFixed(1);dots+='<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+(days>7?4:6)+'" fill="'+MC[m]+'" stroke="#fff" stroke-width="2"><title>'+ML[m]+'</title></circle>'});
  const lowK=AK.slice().sort((a,b)=>WHEEL[a]-WHEEL[b])[0],has=pts.some(x=>x!=null);
  return head('Rückblick','<div class="seg sm">'+[['woche','Woche'],['monat','30 Tage']].map(x=>'<button data-act="rb" data-t="'+x[0]+'" aria-pressed="'+(rbTab===x[0])+'">'+x[1]+'</button>').join('')+'</div>')+'<div class="g">'+
- card('w12','Lebensrad · '+MO[TODAY.getMonth()],'<div class="rad"><div id="radw">'+radar()+'</div><div><div class="sl">'+RAD.map(k=>'<label for="w_'+k+'">'+dot(k)+' '+A[k].n+'<span class="wl" id="wl_'+k+'">'+WL[WHEEL[k]]+' · '+monCnt(k)+' Einträge im '+MO[TODAY.getMonth()]+'</span></label><b id="wv_'+k+'">'+WHEEL[k]+'</b><input type="range" id="w_'+k+'" min="1" max="10" value="'+WHEEL[k]+'">').join('')+'</div><div class="s" style="margin-top:10px;line-height:1.5">Wie zufrieden bist du gerade mit diesem Bereich? 1 = liegt brach, 5 = geht so, 10 = genau so soll es sein. Du stellst es einmal im Monat selbst ein. Die Zahl der Einträge aus Check-out und Kopf leeren hilft beim Einschätzen.</div><div class="s" style="margin-top:12px;font-size:15px;color:var(--ink-2)" id="wlow">Am niedrigsten: <b>'+A[lowK].n+'</b>. Fang da an.</div></div></div>')+
+ card('w12','<span style="display:flex;align-items:center;width:100%;gap:10px">Lebensrad · '+monName(WMON)+'<button class="mo" data-go="monat" style="margin-left:auto">Monats-Check-in</button></span>','<div class="rad"><div id="radw">'+radar()+'</div><div><div class="sl">'+RAD.map(k=>'<label for="w_'+k+'">'+dot(k)+' '+A[k].n+'<span class="wl" id="wl_'+k+'">'+wlText(k)+'</span></label><b id="wv_'+k+'">'+WHEEL[k]+'</b><input type="range" id="w_'+k+'" min="1" max="10" value="'+WHEEL[k]+'">').join('')+'</div><div class="s" style="margin-top:10px;line-height:1.5">MINERVA schlägt jeden Wert vor: wie oft der Bereich im Monat vorkam (Check-out, Kopf leeren, bei Gesundheit auch Trainings) und wie Freude und Energie dabei waren. Im Monats-Check-in bestätigst oder korrigierst du ihn. 1 = liegt brach, 5 = geht so, 10 = genau so soll es sein.</div><div class="s" style="margin-top:12px;font-size:15px;color:var(--ink-2)" id="wlow">Am niedrigsten: <b>'+A[lowK].n+'</b>. Fang da an.</div></div></div>')+
  card('w7','Stimmung',has?'<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;display:block" role="img" aria-label="Stimmungsverlauf">'+[1,3,5].map(m=>'<line x1="0" x2="'+W+'" y1="'+xy(0,m)[1]+'" y2="'+xy(0,m)[1]+'" stroke="rgba(15,36,32,.06)"/>').join('')+'<path d="'+path+'" fill="none" stroke="#0C2B25" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" opacity=".35"/>'+dots+'</svg><div class="lcl"><span>'+(days===7?WTL[add(TODAY,-6).getDay()]:add(TODAY,-29).getDate()+'. '+MO[add(TODAY,-29).getMonth()])+'</span><span>Heute</span></div>':empty('Noch kein Check-out in diesem Zeitraum. Abends auf „Check-out starten“, dann füllt sich die Kurve.'))+
  card('w5','Freude und Energie',quad(st,4))+
  card('w12',yrTitle(),yearGrid())+
  '</div>'};
-const monCnt=k=>RATE.filter(x=>x.b===k&&x.d.slice(0,7)===TK.slice(0,7)).length;
+const monCnt=(k,m)=>RATE.filter(x=>x.b===k&&x.d.slice(0,7)===(m||TK.slice(0,7))).length;
+const wlText=(k,m)=>{m=m||WMON;const g=wheelSuggest(k,m);return WL[WHEEL[k]]+' · Vorschlag '+g.v+' ('+g.n+' Einträge)'};
 function radar(){const cx=150,cy=150,R=110,n=RAD.length,pt=(i,v)=>{const a=-Math.PI/2+i*2*Math.PI/n;return [cx+Math.cos(a)*R*v/10,cy+Math.sin(a)*R*v/10]};
  let s='<svg viewBox="0 0 300 300" style="width:100%;max-width:340px;height:auto;display:block;margin:0 auto;overflow:visible" role="img" aria-label="Lebensrad">';
  [2.5,5,7.5,10].forEach(v=>{s+='<polygon points="'+RAD.map((k,i)=>pt(i,v).join(',')).join(' ')+'" fill="none" stroke="rgba(15,36,32,.08)"/>'});
@@ -225,20 +243,22 @@ V.routinen=()=>{const nMin=S.steps.filter(x=>x.Minimum).length;
 
 /* ---------- Gesundheit ---------- */
 V.gesundheit=()=>{const SD=S.supplements.filter(suppDue),sd=SD.filter(suppOn).length,mon=TK.slice(0,7);
- const months=[...Array(6)].map((_,i)=>{const d=new Date(TODAY.getFullYear(),TODAY.getMonth()-5+i,1);return ds(d).slice(0,7)});
+ const months=[...Array(6)].map((_,i)=>{const d=new Date(TODAY.getFullYear(),TODAY.getMonth()-5+i-gOff,1);return ds(d).slice(0,7)});
+ const earliest=TR?Object.keys(TR.monate).concat(Object.keys(TR.rad)).sort()[0]:null,canBack=earliest&&earliest<months[0];
+ const nav='<span class="seg sm" style="margin:0 0 0 auto"><button data-act="gOff" data-v="1" aria-label="Frühere Monate"'+(canBack?'':' disabled style="opacity:.35"')+'>‹</button><button data-act="gOff" data-v="-1" aria-label="Spätere Monate"'+(gOff>0?'':' disabled style="opacity:.35"')+'>›</button></span>';
  const tm=TR?months.map(m=>({m,t:(TR.monate[m]||{}).trainings||0,min:(TR.monate[m]||{}).minuten||0,km:TR.rad[m]||0})):[];
  const mxT=Math.max(1,...tm.map(x=>x.t)),mxK=Math.max(1,...tm.map(x=>x.km));
  const w=TR?TR.wochen.filter(x=>x.ruhepuls||x.schlaf).slice(-8):[],lw=w[w.length-1],gw=TR?TR.gewicht.slice().sort((a,b)=>a.d<b.d?-1:1):[],lg=gw[gw.length-1],fg=gw[0];
- const bars=(arr,key,mx,col,fmt)=>'<div class="mbar">'+arr.map(x=>'<div data-tip="'+MO[+x.m.slice(5)-1]+': '+fmt(x[key])+'"><span><i style="height:'+(x[key]/mx*100)+'%;background:'+(x.m===mon?col:col+'88')+'"></i></span>'+MO[+x.m.slice(5)-1].slice(0,3)+'</div>').join('')+'</div>';
+ const bars=(arr,key,mx,col,fmt)=>'<div class="mbar">'+arr.map(x=>'<div data-tip="'+MO[+x.m.slice(5)-1]+': '+fmt(x[key])+'"><span><i style="height:'+(x[key]/mx*100)+'%;background:'+(x.m===months[5]?col:col+'88')+'"></i></span>'+MO[+x.m.slice(5)-1].slice(0,3)+'</div>').join('')+'</div>';
  return head('Gesundheit','')+'<div class="g">'+
  card('w12','<span style="display:flex;align-items:center;gap:10px;width:100%">Supplements<span class="s" style="margin-left:auto;color:#A9C9BF;font-weight:400">'+sd+' von '+SD.length+' heute</span></span>','<div class="bar" style="margin:4px 0 16px"><i style="width:'+(SD.length?sd/SD.length*100:0)+'%"></i></div><div class="sup">'+S.supplements.map(x=>'<button class="'+(suppOn(x)?'on':'')+'" data-act="supp" data-id="'+esc(x.ID)+'"'+(suppDue(x)?'':' style="opacity:.45"')+'><span class="b">'+(suppOn(x)?ic('check',16):'')+'</span><div><b>'+esc(x.Name)+'</b><br><span>'+esc(x.Zeit)+' · '+esc(x.Dosis)+'</span>'+(x.Hinweis?'<br><span>'+esc(x.Hinweis)+'</span>':'')+'</div></button>').join('')+'</div>',null,'dk')+
  (!TR?card('w12','Bewegung',empty('Trainingsdaten werden geladen …')):TR.fehler?card('w12','Bewegung',empty(esc(TR.fehler)+'<br>Einmal im Skript-Editor <b>v6Einrichten</b> ausführen, dann klappt der Zugriff.')):
- card('w6','Training je Monat',bars(tm,'t',mxT,'#0C2B25',v=>v+' Trainings')+'<div class="s" style="margin-top:8px">'+(TR.letztes?'Letzte Einheit: '+pd(TR.letztes).getDate()+'. '+MO[pd(TR.letztes).getMonth()]:'Noch keine Einheiten')+' · aus dem Training-Sheet</div>')+
+ card('w6','<span style="display:flex;align-items:center;width:100%;gap:10px">Training je Monat'+nav+'</span>',bars(tm,'t',mxT,'#0C2B25',v=>v+' Trainings')+'<div class="s" style="margin-top:8px">'+(TR.letztes?'Letzte Einheit: '+pd(TR.letztes).getDate()+'. '+MO[pd(TR.letztes).getMonth()]:'Noch keine Einheiten')+' · aus dem Training-Sheet</div>')+
  card('w6','Fahrrad je Monat',bars(tm,'km',mxK,'#14A3A0',v=>de(v,1)+' km')+'<div class="s" style="margin-top:8px">Garmin-Aktivitäten mit „Rad“</div>')+
  card('w4 kpi','','<div class="lab">Ruhepuls</div><div class="num">'+(lw&&lw.ruhepuls?cnt(lw.ruhepuls)+'<small>bpm</small>':'–')+'</div><div class="sub2">'+(lw?'Woche ab '+pd(lw.w).getDate()+'.'+(pd(lw.w).getMonth()+1)+'.':'')+'</div>')+
  card('w4 kpi','','<div class="lab">Schlaf-Score</div><div class="num">'+(lw&&lw.schlaf?cnt(lw.schlaf):'–')+'</div><div class="sub2">'+(lw&&lw.stress?'Stress Ø '+lw.stress:'')+'</div>')+
  card('w4 kpi','','<div class="lab">Gewicht</div><div class="num">'+(lg?cnt(lg.kg,1)+'<small>kg</small>':'–')+'</div><div class="sub2">'+(lg&&fg&&fg!==lg?(lg.kg-fg.kg>0?'+':'−')+de(Math.abs(lg.kg-fg.kg),1)+' seit '+MO[pd(fg.d).getMonth()]+' '+pd(fg.d).getFullYear():'')+'</div>'))+
- card('w12','Neue Daten, einmal im Monat','<div class="s" style="line-height:1.6">'+(TR&&TR.letztes?'Daten bis '+pd(TR.letztes).toLocaleDateString('de-DE')+'. ':'')+'Einmal im Monat: GymRun- und Garmin-Exporte in den Ordner „Life App › Importe“ legen. Claude trägt sie ins Training-Sheet ein, danach erscheinen sie hier beim nächsten Öffnen. Schritte speichert das Sheet nicht, deshalb zeigt MINERVA Trainings, Rad-Kilometer, Ruhepuls und Schlaf.</div>')+
+ card('w12','Neue Daten, einmal im Monat',garminHow())+
  '</div>'};
 
 /* ---------- Aufgaben & Kalender (einfach, Rest in der bisherigen App) ---------- */
@@ -259,6 +279,7 @@ Object.keys(OLD).forEach(k=>V[k]=()=>head(OLD[k][0],'')+'<div class="g">'+card('
 V.einstellungen=()=>head('Einstellungen','')+'<div class="g">'+
  card('w12','Aktivitäten im Check-out',AK.map(k=>'<div class="gh2" style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-3);margin-top:10px">'+dot(k)+A[k].n+'</div><div class="catg">'+S.aktivitaeten.filter(a=>a.Bereich===k).map(a=>'<span>'+esc(a.Name)+(a.ID!=='neu'?' <button data-act="actOff" data-id="'+esc(a.ID)+'" aria-label="'+esc(a.Name)+' entfernen" style="border:0;background:none;padding:0 0 0 4px;color:var(--ink-3);min-height:0">×</button>':'')+'</span>').join('')+'<button data-act="actAdd" data-k="'+k+'">+ Neu</button></div>').join('')+'<div class="s" style="margin-top:12px">Entfernte Aktivitäten bleiben im Sheet, alte Bewertungen zählen weiter.</div>')+
  card('w6','Verbindungen','<ul class="ls">'+li(icb('cal'),'Google Kalender',S.termine&&S.termine.fehler?'noch nicht freigegeben':'verbunden')+li(icb('pulse'),'Training-Sheet',TR&&TR.fehler?'nicht lesbar':'GymRun und Garmin')+li(icb('book'),'Nachrichten','Tagesschau und rbb24 per RSS')+li(icb('sparkle'),'Kopf leeren','sortiert lokal, Unsicheres prüft abends Claude')+'</ul>')+
+ card('w6','Schlaf-Playlist','<div class="stack"><input id="spot" value="'+esc(S.spotify||'')+'" placeholder="https://open.spotify.com/playlist/…" aria-label="Spotify-Link" style="flex:1;min-width:0"><button class="btn p" data-act="set.spotify" style="min-height:44px">Speichern</button></div><div class="s" style="margin-top:8px">Öffnet sich im Check-out über „Schlaf-Playlist“.</div>')+
  card('w6','Diese App','<ul class="ls">'+li(icb('repeat'),'Neu laden','frische Daten holen','<button class="btn" data-act="reload">Laden</button>')+li(icb('arrow'),'Bisherige MINERVA','alle anderen Bereiche','<button class="btn" data-act="old">Öffnen</button>')+'</ul>')+'</div>';
 
 /* ---------- Kopf leeren (lokal, ohne KI) ---------- */
@@ -318,6 +339,7 @@ document.addEventListener('click',e=>{
  if(a==='checkout')openCo();
  if(a==='morning')openMo();
  if(a==='rout'){const r=b.dataset.r,s=b.dataset.s,D=DONE[r]||(DONE[r]=new Set());D.has(s)?D.delete(s):D.add(s);S.doneHeute[r]=[...D];cacheBoot();rerender();send('v6RoutineToggle',r,s)}
+ if(a==='supp'){const sx=S.supplements.find(x=>x.ID===id);if(sx&&suppViaRout(sx)&&!TAG.has('supp:'+id)){toast('Schon über „'+suppStep(sx.Zeit).Schritt+'“ in der Routine abgehakt.');return}}
  if(a==='supp'||a==='admin'){const art=a==='supp'?'supp':'sonntag',k=art+':'+id;TAG.has(k)?TAG.delete(k):TAG.add(k);S.tagesstatus=[...TAG];cacheBoot();rerender();send('v6TagToggle',art,id)}
  if(a==='task'){const t=S.aufgaben.find(x=>x.ID===id);S.aufgaben=S.aufgaben.filter(x=>x.ID!==id);rerender();toast('„'+(t?t.Titel:'')+'“ erledigt');send('aufgabeToggle',id)}
  if(a==='taskAdd'){const t=$('newt').value.trim(),d=$('newd').value;if(!t){$('newt').focus();return}S.aufgaben.push({ID:'neu'+Date.now(),Titel:t,Faellig:d});render(false);api('aufgabeAdd',t,d,'').then(load).catch(err=>toast(err.message))}
@@ -326,6 +348,7 @@ document.addEventListener('click',e=>{
  if(a==='dumpClose'){$('sheet').classList.remove('on');render(false)}
  if(a==='dumpUndo'){const x=dumpItems[+b.dataset.i];if(!x||!x.eid)return;x.zur=1;$('sheet').innerHTML=dumpHtml();api('v6Rueckgaengig',x.eid).then(()=>{toast('„'+x.b+'“ zurückgenommen');load()}).catch(err=>{x.zur=0;$('sheet').innerHTML=dumpHtml();toast(err.message)})}
  if(a==='coCat'){$('ov').classList.remove('on');go('einstellungen')}
+ if(a==='gOff'){gOff=Math.max(0,gOff+ +b.dataset.v);render(false)}
  if(a==='yr'){yrMode=b.dataset.v;localStorage.setItem('minerva6.jahr',yrMode);render(false)}
  if(a==='rb'){rbTab=b.dataset.t;render(false)}
  if(a==='coClose'){$('ov').classList.remove('on');render(false)}
@@ -349,8 +372,8 @@ document.addEventListener('click',e=>{
  if(a==='mic')mic(b);
 });
 let wheelT=null;
-document.addEventListener('input',e=>{if(e.target.id&&e.target.id.startsWith('w_')){const k=e.target.id.slice(2);WHEEL[k]=+e.target.value;$('wv_'+k).textContent=WHEEL[k];$('wl_'+k).textContent=WL[WHEEL[k]]+' · '+monCnt(k)+' Einträge im '+MO[TODAY.getMonth()];$('radw').innerHTML=radar();const lk=AK.slice().sort((a,b)=>WHEEL[a]-WHEEL[b])[0];$('wlow').innerHTML='Am niedrigsten: <b>'+A[lk].n+'</b>. Fang da an.';
- clearTimeout(wheelT);wheelT=setTimeout(()=>{const mon=TK.slice(0,7);S.lebensrad=S.lebensrad.filter(x=>x.Monat!==mon).concat(AK.map(b=>({Monat:mon,Bereich:b,Wert:WHEEL[b]})));cacheBoot();send('v6Lebensrad',mon,WHEEL)},700)}});
+document.addEventListener('input',e=>{if(e.target.id&&e.target.id.startsWith('w_')){const k=e.target.id.slice(2);WHEEL[k]=+e.target.value;$('wv_'+k).textContent=WHEEL[k];$('wl_'+k).textContent=wlText(k);$('radw').innerHTML=radar();const lk=AK.slice().sort((a,b)=>WHEEL[a]-WHEEL[b])[0];$('wlow').innerHTML='Am niedrigsten: <b>'+A[lk].n+'</b>. Fang da an.';
+ clearTimeout(wheelT);wheelT=setTimeout(()=>{const mon=WMON;S.lebensrad=S.lebensrad.filter(x=>x.Monat!==mon).concat(AK.map(b=>({Monat:mon,Bereich:b,Wert:WHEEL[b]})));cacheBoot();send('v6Lebensrad',mon,WHEEL)},700)}});
 document.addEventListener('keydown',e=>{if(e.target.id==='coin'&&e.key==='Enter'){const v=e.target.value.trim();if(v){addCo(v);coRender();setTimeout(()=>$('coin')&&$('coin').focus(),30)}}
  if(e.target.id==='dumpin'&&e.key==='Enter'){const v=e.target.value.trim();if(v)doDump(v)}
  if(e.key==='Escape'&&$('sheet').classList.contains('on')){$('sheet').classList.remove('on');render(false)}else if(e.key==='Escape'&&$('ov').classList.contains('on')){$('ov').classList.remove('on');render(false)}});

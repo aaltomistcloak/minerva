@@ -477,3 +477,18 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
 .sl label{display:flex;flex-direction:column;gap:1px}
 .sl .wl{font-size:12px;color:var(--ink-3);font-weight:400}
 @media(max-width:759px){.c.supk{grid-column:1/-1}.supk .sq button{height:46px;font-size:15px}}
+/* ---------- Formulare, Tabellen, Anleitungen (umgezogene Bereiche) ---------- */
+.ffg{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.ff{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--ink-3)}
+.ff span{display:flex;gap:6px;align-items:baseline}.ff small{font-size:12px;opacity:.8}
+.ff input,.ff select,.ff textarea{min-height:44px;border-radius:12px;border:1px solid rgba(15,36,32,.14);background:#fff;padding:0 12px;font:inherit;font-size:16px;color:var(--ink);width:100%}
+.ff textarea{padding:10px 12px;min-height:88px;resize:vertical}
+.tbl{overflow-x:auto;margin:0 -4px}.tbl table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.tbl th{text-align:right;font-weight:500;color:var(--ink-3);font-size:12px;padding:6px 8px;border-bottom:1px solid rgba(15,36,32,.08)}
+.tbl td{text-align:right;padding:9px 8px;border-bottom:1px solid rgba(15,36,32,.05);white-space:nowrap}
+.tbl th:first-child,.tbl td:first-child{text-align:left}
+.how{margin:0;padding-left:20px;line-height:1.6;font-size:15px;color:var(--ink-2)}.how li{margin-bottom:6px}.how a{color:var(--akzent)}
+.hero2.fh{min-height:0}
+.fk{gap:8px 22px}.fk span{display:flex;flex-direction:column;font-size:16px;font-weight:500;color:#fff}.fk small{font-size:12px;font-weight:400;color:#A9C9BF}
+.hero2.fh{min-height:0}
+.fk{gap:8px 22px}.fk span{display:flex;flex-direction:column;font-size:16px;font-weight:500;color:#fff}.fk small{font-size:12px;font-weight:400;color:#A9C9BF}
