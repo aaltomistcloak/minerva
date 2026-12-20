@@ -19,6 +19,22 @@ Davids persönliches Organisationssystem als installierbare Web-App.
 - **Oberfläche:** neue Dateien in dieses Repository. Die App lädt sie im Hintergrund und ist beim nächsten Öffnen auf dem neuen Stand.
 - **Apps Script** (selten nötig): `Code`/`Index` ersetzen, speichern, dann „Bereitstellen“ → „Bereitstellungen verwalten“ → Stift → Version „Neue Version“ → „Bereitstellen“.
 
+## MINERVA 6 (Lebens-Dashboard, Testphase)
+
+Läuft unter **https://aaltomistcloak.github.io/minerva/v6/** neben der bisherigen App, mit demselben Sheet und derselben Schnittstelle. Die bisherige Oberfläche bleibt unverändert.
+
+Einmalig nötig:
+
+1. Im Apps-Script-Editor `Code` durch `apps-script/Code.gs` ersetzen und speichern (`Index` bleibt).
+2. Oben die Funktion `v6Einrichten` wählen und „Ausführen“. Google fragt nach neuen Rechten (Kalender, Training-Sheet). Erlauben. Dabei legt MINERVA die neuen Blätter an: Checkout, Aktivitaeten, Bewertungen, Eingang, Supplements, Sonntagsliste, Tagesstatus, Lebensrad. Bestehende Blätter und Zeilen bleiben, wie sie sind.
+3. „Bereitstellen“ → „Bereitstellungen verwalten“ → Stift → Version „Neue Version“ → „Bereitstellen“. Die `/exec`-Adresse bleibt gleich.
+4. Optional: `lifeAppOrdnen` ausführen. Das legt im Drive-Ordner „Life App“ die Unterordner Daten, Importe und Fotos an und sortiert das MINERVA-Sheet, das Training-Sheet und die Garmin-CSVs ein.
+5. …/minerva/v6/ öffnen. Ist die bisherige App auf dem Gerät verbunden, verbindet sich MINERVA 6 automatisch. Erscheint beim ersten Mal die alte Oberfläche, einmal neu laden.
+
+In MINERVA 6 fertig: Heute, Morgen, Abend-Check-out, Kopf leeren, Rückblick mit Lebensrad, Gesundheit mit Supplements und Trainingsdaten, Routinen mit 2-Minuten-Version und „Gewohnheit andocken“, Aufgaben (einfach), Einstellungen › Aktivitäten. Die übrigen Bereiche öffnen die bisherige App.
+
+Quellcode der Oberfläche: `v6/build/` (`app.js`, `style.css`, `markup.html`, `icons.js`). `python3 v6/build/build.py` baut daraus `v6/index.html`.
+
 ## Sicherheit
 
 - Ohne Schlüssel liefert die Schnittstelle nichts. Neuer Schlüssel: Funktion `appSchluesselErneuern` ausführen, danach alle Geräte neu verbinden.
