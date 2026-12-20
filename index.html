@@ -475,6 +475,10 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
 .rp .tg{text-align:left;justify-content:flex-start}
 @media (max-width:700px){.hero2 .water{position:static;margin-top:14px;align-self:flex-start}}
 
+.spin{width:28px;height:28px;border-radius:50%;border:3px solid var(--track);border-top-color:#0E6B57;animation:rot 1s linear infinite;flex:0 0 auto}
+@keyframes rot{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation-duration:3s}}
+
 </style>
 </head>
 <body>
@@ -550,7 +554,10 @@ let cfg=null;try{cfg=JSON.parse(localStorage.getItem(LS)||'null')}catch(e){cfg=n
 (function(){const m=location.hash.match(/api=([^&]+)&key=([^&]+)/);if(m){cfg={api:decodeURIComponent(m[1]),key:decodeURIComponent(m[2])};localStorage.setItem(LS,JSON.stringify(cfg));history.replaceState(null,'',location.pathname)}})();
 function api(fn,...args){
  if(!cfg)return Promise.reject(new Error('Die App ist noch nicht verbunden.'));
- return fetch(cfg.api,{method:'POST',redirect:'follow',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:cfg.key,fn,args})})
+ const ac=window.AbortController?new AbortController():null,to=setTimeout(()=>ac&&ac.abort(),45000);
+ return fetch(cfg.api,{method:'POST',redirect:'follow',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:cfg.key,fn,args}),signal:ac?ac.signal:undefined})
+  .catch(e=>{throw new Error(e&&e.name==='AbortError'?'Der Server antwortet nicht. Bitte noch einmal versuchen.':'Keine Verbindung zum Server.')})
+  .finally(()=>clearTimeout(to))
   .then(r=>{if(!r.ok)throw new Error('Server antwortet nicht ('+r.status+')');return r.json()})
   .then(j=>{if(!j||!j.ok)throw new Error((j&&j.error)||'Unbekannter Fehler');return j.data});
 }
@@ -867,6 +874,7 @@ document.addEventListener('click',e=>{
  if(a==='stack'){const v=$('newh').value.trim(),an=$('anc').value;if(!v){$('newh').focus();return}const anc=S.steps.find(x=>x.ID===an);api('v6SchrittAndocken',an,v).then(()=>{toast('Angedockt nach „'+(anc?anc.Schritt:'')+'“');load()}).catch(err=>toast(err.message))}
  if(a==='actOff'){S.aktivitaeten=S.aktivitaeten.filter(x=>x.ID!==id);derive();render(false);send('v6AktivitaetAus',id)}
  if(a==='actAdd'){const k=b.dataset.k,n=prompt('Neue Aktivität für „'+A[k].n+'“:');if(!n||!n.trim())return;S.aktivitaeten.push({ID:'neu',Name:n.trim(),Bereich:k});derive();render(false);api('v6AktivitaetAdd',n.trim(),k).then(load).catch(err=>toast(err.message))}
+ if(a==='retry'){showLoading();load(true)}
  if(a==='reload'){TR=null;NEWS=null;load(true)}
  if(a==='old')location.href='./alt/';
  if(a==='mic')mic(b);
@@ -889,8 +897,10 @@ function load(first){if(loading)return loading;
  loading=api('v6Boot').then(d=>{S=d;derive();cacheBoot();render(!!first);
   if(pend){const p=pend;pend='';p==='kopf'?openDump():openCo()}
   if(!TR)api('v6Training').then(t=>{TR=t;render(false)}).catch(e=>{TR={fehler:e.message,monate:{},rad:{},wochen:[],gewicht:[]};render(false)});
- }).catch(e=>{if(!S)showConnect(e.message);else toast(navigator.onLine?e.message:'Offline. Du siehst den letzten Stand.')}).finally(()=>{loading=null});
+ }).catch(e=>{if(!S){if(/Schlüssel|verbunden/.test(e.message))showConnect(e.message);else showRetry(e.message)}else toast(navigator.onLine?e.message:'Offline. Du siehst den letzten Stand.')}).finally(()=>{loading=null});
  return loading}
+function showRetry(msg){$('rail').style.display='none';$('main').innerHTML='<div class="g" style="max-width:520px;margin:18vh auto 0">'+card('w12','Das hat nicht geklappt','<div class="s" style="line-height:1.5;margin-bottom:14px">'+esc(msg)+'</div><button class="btn p" data-act="retry" style="min-height:44px">Noch einmal versuchen</button>')+'</div>'}
+function showLoading(){$('rail').style.display='none';$('main').innerHTML='<div class="g" style="max-width:520px;margin:18vh auto 0">'+card('w12','','<div style="display:flex;align-items:center;gap:14px"><span class="spin" aria-hidden="true"></span><div><b style="font-size:17px">Deine Daten werden geladen …</b><div class="s" style="margin-top:4px;line-height:1.5">Beim ersten Start auf einem Gerät kann das bis zu 20 Sekunden dauern. Danach startet MINERVA sofort.</div></div></div>')+'</div>'}
 function showConnect(msg){$('rail').style.display='none';$('main').innerHTML='<div class="g" style="max-width:560px;margin:8vh auto 0">'+card('w12','MINERVA 6 verbinden',
  (msg?'<div class="s" style="margin-bottom:14px;color:#5B4BC4">'+esc(msg)+'</div>':'')+'<div class="s" style="line-height:1.5;margin-bottom:14px">Wenn die bisherige MINERVA auf diesem Gerät schon verbunden ist, klappt das automatisch. Sonst hier den Link aus <b>CORE › Diese App › Gerät verbinden</b> einfügen.</div><div class="stack"><input id="cl" placeholder="https://aaltomistcloak.github.io/minerva/#api=…&key=…" aria-label="Verbindungslink" style="flex:1"><button class="btn p" data-act="connect" style="min-height:44px">Verbinden</button></div>')+'</div>'}
 function connect(){const v=$('cl').value.trim(),m=v.match(/api=([^&]+)&key=([^&\s]+)/);if(!m){toast('Der Link braucht api=… und key=…');return}cfg={api:decodeURIComponent(m[1]),key:decodeURIComponent(m[2])};localStorage.setItem(LS,JSON.stringify(cfg));load(true)}
@@ -899,7 +909,7 @@ function connect(){const v=$('cl').value.trim(),m=v.match(/api=([^&]+)&key=([^&\
  const w=sessionStorage.getItem('minerva6.wasser');if(w&&w.split(':')[0]===ds(new Date())&&new Date().getHours()-+w.split(':')[1]<2)water=false;
  try{const c=JSON.parse(localStorage.getItem(LSB)||'null');if(c&&c.heute){S=c;derive();if(S.heute!==ds(new Date(Date.now()-4*36e5))){S.doneHeute={};S.tagesstatus=[];derive()}}}catch(e){S=null}
  if(!cfg){setTimeout(()=>$('intro').classList.add('off'),RM?0:600);showConnect('');return}
- if(S)render(false);
+ if(S)render(false);else showLoading();
  load(true);
  setTimeout(()=>$('intro').classList.add('off'),RM?0:900);
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S){mode=autoMode();load()}});
