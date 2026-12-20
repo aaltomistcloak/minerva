@@ -23,7 +23,7 @@
    ========================================================= */
 
 /** Versionsnummer – wird in CORE angezeigt. Ändert sie sich, läuft setup() einmal automatisch. */
-const VERSION = '6.0';
+const VERSION = '6.1';
 
 /** Adresse des App-Icons (PNG, öffentlich erreichbar). Leer lassen = kein Favicon. */
 const ICON_URL = 'https://lh3.googleusercontent.com/d/1kUGkI86wJMVYHv4-W37eGHyfqQvrAI1Q#.png';
@@ -2457,9 +2457,14 @@ function v6Boot() {
 function v6Termine_() {
   try {
     const cal = CalendarApp.getDefaultCalendar(), out = [];
-    const start = v6Tagesbeginn_(); const ende = new Date(start.getTime() + 2 * 864e5);
-    cal.getEvents(new Date(), ende).slice(0, 12).forEach(function (e) {
-      out.push({ Titel: e.getTitle(), Start: e.getStartTime().toISOString(), Ganztag: e.isAllDayEvent() });
+    const start = v6Tagesbeginn_(); const ende = new Date(start.getTime() + 8 * 864e5);
+    cal.getEvents(start, ende).slice(0, 60).forEach(function (e) {
+      if (!e.isAllDayEvent() && e.getEndTime() < new Date()) return;
+      // „Frei“ = im Kalender als verfügbar eingetragen (Erinnerungen wie „Zähneputzen + Magnesium“)
+      let frei = false, von = '';
+      try { frei = String(e.getTransparency()) === 'TRANSPARENT'; } catch (x) {}
+      try { von = e.isOwnedByMe() ? '' : (e.getCreators() || []).join(','); } catch (x) {}
+      out.push({ Titel: e.getTitle(), Start: e.getStartTime().toISOString(), Ganztag: e.isAllDayEvent(), Frei: frei, Von: von });
     });
     return out;
   } catch (e) { return { fehler: 'Kalender nicht freigegeben – einmal v6Einrichten() im Editor ausführen.' }; }
@@ -2625,7 +2630,7 @@ function v6Training() {
       }); }
     out.stand = out.letztes;
   } catch (err) { out.fehler = 'Training-Sheet nicht lesbar: ' + err.message; }
-  cache.put('v6training', JSON.stringify(out), 1800);
+  cache.put('v6training', JSON.stringify(out), 21600); // 6 Stunden – neue Daten kommen ohnehin nur monatlich
   return out;
 }
 
