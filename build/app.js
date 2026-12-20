@@ -1,6 +1,6 @@
 /* =========================================================
    MINERVA 6 – Lebens-Dashboard
-   Läuft neben der bisherigen MINERVA unter …/v6/ und nutzt dieselbe Schnittstelle
+   Hauptversion. Die bisherige MINERVA liegt unter …/alt/ und nutzt dieselbe Schnittstelle
    (Apps Script /exec + geheimer Schlüssel) und dasselbe Sheet.
    Alles wird lokal sortiert, ohne KI-Kosten. Unsichere Einträge aus „Kopf leeren“
    liegen im Blatt „Eingang“ und werden abends geprüft.
@@ -332,7 +332,7 @@ document.addEventListener('click',e=>{
  if(a==='actOff'){S.aktivitaeten=S.aktivitaeten.filter(x=>x.ID!==id);derive();render(false);send('v6AktivitaetAus',id)}
  if(a==='actAdd'){const k=b.dataset.k,n=prompt('Neue Aktivität für „'+A[k].n+'“:');if(!n||!n.trim())return;S.aktivitaeten.push({ID:'neu',Name:n.trim(),Bereich:k});derive();render(false);api('v6AktivitaetAdd',n.trim(),k).then(load).catch(err=>toast(err.message))}
  if(a==='reload'){TR=null;NEWS=null;load(true)}
- if(a==='old')location.href='../';
+ if(a==='old')location.href='./alt/';
  if(a==='mic')mic(b);
 });
 let wheelT=null;
