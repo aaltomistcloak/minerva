@@ -90,7 +90,7 @@ V.monat=()=>{finLoad();const pm=prevMon(),saved=S.lebensrad.filter(x=>x.Monat===
  const step=(n,done,t)=>'<span style="display:flex;align-items:center;gap:10px"><span class="ico" style="'+(done?'background:#DFF3EA;color:#0E6B57':'')+'">'+(done?ic('check',16):'<b style="font-size:14px">'+n+'</b>')+'</span>'+t+'</span>';
  return head('Monats-Check-in · '+monName(pm),'')+'<div class="g">'+
   card('w12','','<div class="s" style="line-height:1.6;font-size:15px;color:var(--ink-2)">Einmal im Monat, etwa 5 Minuten: Lebensrad bestätigen, Kontostände eintragen und die Gesundheitsdaten hochladen. Mehr nicht.</div>')+
-  card('w12',step(1,saved.length>0,'Lebensrad für '+monName(pm)),'<div class="sl">'+RAD.map(k=>{const g=wheelSuggest(k,pm);return '<label for="mw_'+k+'">'+dot(k)+' '+A[k].n+'<span class="wl" id="mwl_'+k+'">'+WL[MW.v[k]]+' · Vorschlag '+g.v+' aus '+g.n+' Einträgen'+(g.n?', Freude/Energie Ø '+(g.q>=0?'+':'−')+de(Math.abs(g.q),1):'')+'</span></label><b id="mwv_'+k+'">'+MW.v[k]+'</b><input type="range" id="mw_'+k+'" min="1" max="10" value="'+MW.v[k]+'">'}).join('')+'</div><div class="stack" style="margin-top:14px"><button class="btn p" data-act="m.wheel" style="min-height:44px">'+(saved.length?'Lebensrad aktualisieren':'Lebensrad bestätigen')+'</button><span class="s">'+(saved.length?'Schon gespeichert. Du kannst es noch ändern.':'Die Vorschläge kommen aus deinen Einträgen. Schieb, was sich anders anfühlt.')+'</span></div>')+
+  card('w12',step(1,saved.length>0,'Lebensrad für '+monName(pm)),'<div class="sl">'+RAD.map(k=>{const g=wheelSuggest(k,pm);return '<label for="mw_'+k+'">'+dot(k)+' '+A[k].n+'<span class="wl" id="mwl_'+k+'">'+WL[MW.v[k]]+' · Vorschlag '+g.v+(g.s?' aus Notgroschen und Vermögensplan':' aus '+g.n+' Einträgen')+(g.n?', Freude/Energie Ø '+(g.q>=0?'+':'−')+de(Math.abs(g.q),1):'')+'</span></label><b id="mwv_'+k+'">'+MW.v[k]+'</b><input type="range" id="mw_'+k+'" min="1" max="10" value="'+MW.v[k]+'">'}).join('')+'</div><div class="stack" style="margin-top:14px"><button class="btn p" data-act="m.wheel" style="min-height:44px">'+(saved.length?'Lebensrad aktualisieren':'Lebensrad bestätigen')+'</button><span class="s">'+(saved.length?'Schon gespeichert. Du kannst es noch ändern.':'Die Vorschläge kommen aus deinen Einträgen. Schieb, was sich anders anfühlt.')+'</span></div>')+
   card('w12',step(2,finDone,'Kontostände Ende '+monName(pm)),!FIN?empty('wird geladen …'):FIN.fehler?empty(esc(FIN.fehler)):finForm(pm))+
   card('w12',step(3,gdone,'Gesundheitsdaten hochladen'),garminHow())+
  '</div>'};
@@ -291,3 +291,9 @@ document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.
 let kqT=null;document.addEventListener('input',e=>{if(e.target.id==='kq'){kQ=e.target.value;clearTimeout(kqT);kqT=setTimeout(()=>{const pos=e.target.selectionStart;render(false);const i=$('kq');if(i){i.focus();i.setSelectionRange(pos,pos)}},250)}});
 document.addEventListener('keydown',e=>{if(e.target.id==='kneu'&&e.key==='Enter')document.querySelector('[data-act="k.add"]').click();if(e.key==='Escape'&&FM)fmClose()});
 OD_ROUTES.forEach(r=>delete OLD[r]);
+
+/* Sicherheit im Lebensrad: Vorschlag aus den Finanzen (Notgroschen erreicht? Vermögen im Plan?), bewertet wird selbst. */
+function secSuggest(){if(typeof finStats!=='function'||!FIN||!FIN.konten||!FIN.konten.length)return {v:5,n:0,q:0,s:1};
+ const st=finStats(),ng=(st.last&&st.last.Tagesgeld)||0,p=st.p;let v=3;
+ if(p.notgroschen)v+=ng>=p.notgroschen?3:Math.round(3*ng/p.notgroschen);
+ v+=st.diff>=0?3:st.diff>-0.05*(st.sollJetzt||1)?2:0;return {v:Math.max(1,Math.min(10,v)),n:0,q:0,s:1}}

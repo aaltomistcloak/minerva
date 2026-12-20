@@ -2221,7 +2221,7 @@ const SCHEMA = {
 
 /** Startdaten für eine neue, leere Tabelle (eine Zeile je Eintrag, Spalten wie in SCHEMA). */
 const SEED = {
-  "Aktivitaeten": [["ak001", "Deep Work", "beruf", 1, true], ["ak002", "Meetings", "beruf", 2, true], ["ak003", "Mails", "beruf", 3, true], ["ak004", "Weiterbildung", "beruf", 4, true], ["ak005", "Präsentation", "beruf", 5, true], ["ak006", "Überstunden", "beruf", 6, true], ["ak007", "Training", "gesund", 7, true], ["ak008", "Laufen", "gesund", 8, true], ["ak009", "Fahrrad", "gesund", 9, true], ["ak010", "Wandern / Spazieren", "gesund", 10, true], ["ak011", "Gesund gekocht", "gesund", 11, true], ["ak012", "Früh ins Bett", "gesund", 12, true], ["ak013", "Arzttermin", "gesund", 13, true], ["ak014", "Familie angerufen", "familie", 14, true], ["ak015", "Familie besucht", "familie", 15, true], ["ak016", "Date", "familie", 16, true], ["ak017", "Zeit zu zweit", "familie", 17, true], ["ak018", "Zocken", "erholung", 18, true], ["ak019", "Serie", "erholung", 19, true], ["ak020", "Film", "erholung", 20, true], ["ak021", "Kino", "erholung", 21, true], ["ak022", "Lesen", "erholung", 22, true], ["ak023", "Musik", "erholung", 23, true], ["ak024", "Sauna", "erholung", 24, true], ["ak025", "Shopping", "erholung", 25, true], ["ak026", "Ausflug", "erholung", 26, true], ["ak027", "Nichts tun", "erholung", 27, true], ["ak028", "Freunde getroffen", "freunde", 28, true], ["ak029", "Telefonat", "freunde", 29, true], ["ak030", "Ausgehen", "freunde", 30, true], ["ak031", "Sport mit Freunden", "freunde", 31, true], ["ak032", "Nachrichten", "freunde", 32, true], ["ak033", "Aufräumen", "zuhause", 33, true], ["ak034", "Putzen", "zuhause", 34, true], ["ak035", "Wäsche", "zuhause", 35, true], ["ak036", "Einkaufen", "zuhause", 36, true], ["ak037", "Papierkram", "zuhause", 37, true], ["ak038", "Kochen", "zuhause", 38, true], ["ak039", "Pflanzen", "zuhause", 39, true]],
+  "Aktivitaeten": [["ak001", "Deep Work", "beruf", 1, true], ["ak002", "Meetings", "beruf", 2, true], ["ak003", "Mails", "beruf", 3, true], ["ak004", "Weiterbildung", "beruf", 4, true], ["ak005", "Präsentation", "beruf", 5, true], ["ak006", "Überstunden", "beruf", 6, true], ["ak007", "Training", "gesund", 7, true], ["ak008", "Laufen", "gesund", 8, true], ["ak009", "Fahrrad", "gesund", 9, true], ["ak010", "Wandern / Spazieren", "gesund", 10, true], ["ak011", "Gesund gekocht", "gesund", 11, true], ["ak012", "Früh ins Bett", "gesund", 12, true], ["ak013", "Arzttermin", "gesund", 13, true], ["ak014", "Familie angerufen", "familie", 14, true], ["ak015", "Familie besucht", "familie", 15, true], ["ak016", "Date", "familie", 16, true], ["ak017", "Zeit zu zweit", "familie", 17, true], ["ak018", "Zocken", "erholung", 18, true], ["ak019", "Serie", "erholung", 19, true], ["ak020", "Film", "erholung", 20, true], ["ak021", "Kino", "erholung", 21, true], ["ak022", "Lesen", "erholung", 22, true], ["ak023", "Musik", "erholung", 23, true], ["ak024", "Sauna", "erholung", 24, true], ["ak025", "Shopping", "erholung", 25, true], ["ak026", "Ausflug", "erholung", 26, true], ["ak027", "Nichts tun", "erholung", 27, true], ["ak028", "Freunde getroffen", "familie", 28, true], ["ak029", "Telefonat", "familie", 29, true], ["ak030", "Ausgehen", "familie", 30, true], ["ak031", "Sport mit Freunden", "familie", 31, true], ["ak032", "Nachrichten", "familie", 32, true], ["ak033", "Aufräumen", "zuhause", 33, true], ["ak034", "Putzen", "zuhause", 34, true], ["ak035", "Wäsche", "zuhause", 35, true], ["ak036", "Einkaufen", "zuhause", 36, true], ["ak037", "Papierkram", "zuhause", 37, true], ["ak038", "Kochen", "zuhause", 38, true], ["ak039", "Pflanzen", "zuhause", 39, true]],
   "Supplements": [["sp1", "Selen", "Se", "Natriumselenit 100 µg · 1 Kapsel", "nicht mit Vitamin C oder O-Saft", "morgens", "", 1, true], ["sp2", "Omega-3", "Ω3", "Algenöl · 1 Kapsel", "", "morgens", "", 2, true], ["sp3", "Vitamin B6", "B6", "P-5-P 25 mg · 1 Kapsel", "nur Mo, Mi, Fr, So", "morgens", "1,3,5,0", 3, true], ["sp4", "Vitamin D3 + K2", "D3", "4 Tropfen = 4000 IE + K2", "", "morgens", "", 4, true], ["sp5", "Magnesium", "Mg", "Glycinat 150 mg · 1 Kapsel", "", "abends", "", 5, true]],
   "Sonntagsliste": [["so1", "Pflanzen gießen", 1], ["so2", "Wochenrückblick", 2], ["so3", "Essen für die Woche planen", 3], ["so4", "Aufgaben sortieren", 4], ["so5", "Bettwäsche wechseln", 5]],
   "Einstellungen": [
@@ -2372,7 +2372,9 @@ const SEED = {
    Tagesgrenze: 04:00 Uhr (wie die Tag-Routine).
    ========================================================= */
 
-const V6_BEREICHE = ['beruf', 'gesund', 'familie', 'erholung', 'freunde', 'zuhause'];
+const V6_BEREICHE = ['beruf', 'gesund', 'familie', 'erholung', 'zuhause', 'sicherheit'];
+/** Seit 20.12.2026: „Freunde“ gehört zu „Familie & Freunde“ (ID familie). Alte Zeilen bleiben unverändert im Sheet und werden beim Lesen umgedeutet. */
+function v6Bereich_(b) { b = String(b || ''); if (b === 'freunde') return 'familie'; return V6_BEREICHE.indexOf(b) > -1 ? b : 'erholung'; }
 const V6_TRAINING_SHEET = '1GnxkpF-BSa0EsJlYGDvuV0ZPszLdDFsU1v5tuaIcuG8';
 const V6_NEWS = {
   welt: 'https://www.tagesschau.de/ausland/index~rss2.xml',
@@ -2434,15 +2436,15 @@ function v6Boot() {
     sonntag: readTable_('Sonntagsliste').filter(function (s) { return s.Titel; }).sort(byOrder_).map(function (s) { return { ID: String(s.ID), Titel: String(s.Titel) }; }),
     tagesstatus: tages.map(function (t) { return String(t.Art) + ':' + String(t.RefID); }),
     aktivitaeten: readTable_('Aktivitaeten').filter(function (a) { return a.Name && !(String(a.Aktiv).toUpperCase() === 'FALSE'); }).sort(byOrder_).map(function (a) {
-      return { ID: String(a.ID), Name: String(a.Name), Bereich: V6_BEREICHE.indexOf(String(a.Bereich)) > -1 ? String(a.Bereich) : 'erholung' };
+      return { ID: String(a.ID), Name: String(a.Name), Bereich: v6Bereich_(a.Bereich) };
     }),
     checkouts: readTable_('Checkout').map(function (r) {
       return { Datum: v6Datum_(r.Datum), Stimmung: Number(r.Stimmung) || 0, Energie: Number(r.Energie) || 0, ZeitMit: v6Liste_(r.ZeitMit), Gut: String(r.Gut || ''), Geaergert: String(r.Geaergert || '') };
     }).filter(function (r) { return r.Datum >= seit; }),
     bewertungen: readTable_('Bewertungen').map(function (r) {
-      return { Datum: v6Datum_(r.Datum), A: String(r.Aktivitaet), B: String(r.Bereich), F: r.Freude === '' ? null : Number(r.Freude), E: r.Energie === '' ? null : Number(r.Energie), Q: String(r.Quelle || 'checkout') };
+      return { Datum: v6Datum_(r.Datum), A: String(r.Aktivitaet), B: v6Bereich_(r.Bereich), F: r.Freude === '' ? null : Number(r.Freude), E: r.Energie === '' ? null : Number(r.Energie), Q: String(r.Quelle || 'checkout') };
     }).filter(function (r) { return r.Datum >= seit90; }),
-    lebensrad: readTable_('Lebensrad').map(function (r) { return { Monat: String(r.Monat).replace(/^'/, ''), Bereich: String(r.Bereich), Wert: Number(r.Wert) || 0 }; }),
+    lebensrad: v6LebensradLesen_(),
     aufgaben: j.aufgaben.filter(function (a) { return !a.Erledigt; }).map(function (a) { return { ID: a.ID, Titel: a.Titel, Faellig: a.Faellig }; }),
     einkauf: v.items.filter(function (i) { return !i.ImWagen; }).map(function (i) { return { ID: i.ID, Artikel: i.Artikel }; }),
     zutaten: v.rezepte.map(function (r) { return { Rezept: r.Titel, Zutaten: r.Zutaten }; }),
@@ -2522,11 +2524,22 @@ function v6Checkout(p) {
     deleteWhere_('Bewertungen', function (x) { return v6Datum_(x.Datum) === d && String(x.Quelle || 'checkout') === 'checkout'; });
     Object.keys(p.r || {}).forEach(function (name) {
       const r = p.r[name] || {}; const nm = text_(name, 80); if (!nm) return;
-      if (!akt[nm]) { appendRow_('Aktivitaeten', { ID: newId_('ak'), Name: nm, Bereich: V6_BEREICHE.indexOf(r.b) > -1 ? r.b : 'erholung', Reihenfolge: 999, Aktiv: true }); akt[nm] = r.b || 'erholung'; }
+      if (!akt[nm]) { appendRow_('Aktivitaeten', { ID: newId_('ak'), Name: nm, Bereich: v6Bereich_(r.b), Reihenfolge: 999, Aktiv: true }); akt[nm] = r.b || 'erholung'; }
       appendRow_('Bewertungen', { ID: newId_('bw'), Datum: "'" + d, Aktivitaet: nm, Bereich: akt[nm], Freude: r.f === 1 || r.f === -1 ? r.f : '', Energie: r.e === 1 || r.e === -1 ? r.e : '', Quelle: 'checkout', Erstellt: new Date() });
     });
     return true;
   });
+}
+
+/** Lebensrad je Monat und Bereich; alte Werte „freunde“ und „familie“ eines Monats werden gemittelt. */
+function v6LebensradLesen_() {
+  const acc = {};
+  readTable_('Lebensrad').forEach(function (r) {
+    const m = String(r.Monat).replace(/^'/, ''), b = String(r.Bereich) === 'freunde' ? 'familie' : String(r.Bereich), w = Number(r.Wert) || 0;
+    if (!w || V6_BEREICHE.indexOf(b) < 0) return;
+    const k = m + '|' + b; (acc[k] = acc[k] || { Monat: m, Bereich: b, s: 0, n: 0 }); acc[k].s += w; acc[k].n++;
+  });
+  return Object.keys(acc).map(function (k) { const a = acc[k]; return { Monat: a.Monat, Bereich: a.Bereich, Wert: Math.round(a.s / a.n) }; });
 }
 
 function v6Lebensrad(monat, werte) {
@@ -2544,7 +2557,7 @@ function v6Lebensrad(monat, werte) {
 function v6AktivitaetAdd(name, bereich) {
   return withLock_(function () {
     const n = text_(name, 80); if (!n) throw new Error('Bitte einen Namen eingeben.');
-    const b = V6_BEREICHE.indexOf(bereich) > -1 ? bereich : 'erholung';
+    const b = v6Bereich_(bereich);
     const hit = updateWhere_('Aktivitaeten', function (x) { return String(x.Name).toLowerCase() === n.toLowerCase(); }, { Aktiv: true, Bereich: b });
     if (!hit) appendRow_('Aktivitaeten', { ID: newId_('ak'), Name: n, Bereich: b, Reihenfolge: nextOrder_(readTable_('Aktivitaeten')), Aktiv: true });
     return true;
@@ -2581,7 +2594,7 @@ function v6Ablegen(items) {
           ref = 'Kalender:' + ev.getId();
         } else if (typ === 'geschafft') {
           ref = 'Bewertungen:' + newId_('bw');
-          appendRow_('Bewertungen', { ID: ref.split(':')[1], Datum: "'" + heute, Aktivitaet: text_(it.ziel, 80), Bereich: V6_BEREICHE.indexOf(it.bereich) > -1 ? it.bereich : 'erholung', Freude: '', Energie: '', Quelle: 'kopf', Erstellt: new Date() });
+          appendRow_('Bewertungen', { ID: ref.split(':')[1], Datum: "'" + heute, Aktivitaet: text_(it.ziel, 80), Bereich: v6Bereich_(it.bereich), Freude: '', Energie: '', Quelle: 'kopf', Erstellt: new Date() });
           if (it.person) notiz = 'mit ' + text_(it.person, 60);
         } else if (typ === 'idee') {
           ref = 'Bucket_List:' + newId_('bl');

@@ -28,16 +28,16 @@ function send(fn,...args){return api(fn,...args).catch(e=>{toast(navigator.onLin
 const A={
  beruf:{n:'Beruf',hex:'#8CC63F',kw:['arbeit','meeting','projekt','mail','präsentation','büro','bewerbung','kunde','workshop','bericht']},
  gesund:{n:'Gesundheit',hex:'#3A6FD8',kw:['sport','gym','lauf','spazier','schlaf','arzt','nägel','yoga','training','rad','zahn']},
- familie:{n:'Familie & Partnerschaft',hex:'#D0638F',kw:['mama','papa','oma','opa','bruder','schwester','familie','partner','freundin','date']},
+ familie:{n:'Familie & Freunde',hex:'#D0638F',kw:['mama','papa','oma','opa','bruder','schwester','familie','partner','freundin','date','freund','treffen','telefon','besuch','geburtstag','nachricht','kaffee']},
  erholung:{n:'Erholung & Hobbys',hex:'#8E7CF0',kw:['gezockt','zocken','spiel','film','serie','gelesen','lesen','musik','gitarre','entspann','sauna','couch']},
- freunde:{n:'Freunde',hex:'#14A3A0',kw:['freund','treffen','telefon','besuch','geburtstag','nachricht','kaffee']},
- zuhause:{n:'Zuhause & Orga',hex:'#B0773A',kw:['steuer','rechnung','versicherung','vollmacht','putzen','gesaugt','wäsche','pflanzen','müll','aufgeräumt','einkauf','bank']}
+ zuhause:{n:'Zuhause & Orga',hex:'#B0773A',kw:['steuer','rechnung','versicherung','vollmacht','putzen','gesaugt','wäsche','pflanzen','müll','aufgeräumt','einkauf','bank']},
+ sicherheit:{n:'Sicherheit',hex:'#14A3A0',kw:['notgroschen','depot','sparplan','tagesgeld','finanzen','vorsorge','rücklage']}
 };
 const AK=Object.keys(A);
 const guess=t=>{t=t.toLowerCase();for(const k of AK)if(A[k].kw.some(w=>t.includes(w)))return k;return 'erholung'};
 const MC=['','#5B4BC4','#A79BE8','#CDD5D2','#86CFAE','#2E9E6A'],ML=['','schwer','eher schwer','okay','gut','richtig gut'];
 const mood=(m,s)=>'<i class="mood" style="background:'+MC[m]+';width:'+s+'px;height:'+s+'px"></i>';
-const RAD=['beruf','freunde','gesund','erholung','zuhause','familie'];
+const RAD=['beruf','familie','gesund','erholung','zuhause','sicherheit'];
 const WL=['','Liegt brach, tut weh','Sehr unzufrieden','Unzufrieden','Eher unzufrieden','Geht so, neutral','Okay, mit Luft nach oben','Zufrieden','Sehr zufrieden','Fast genau richtig','Erfüllt, genau so soll es sein'];
 
 /* ---------- Datum ---------- */
@@ -60,7 +60,7 @@ function autoMode(){const h=new Date().getHours();return h>=4&&h<11?'morgen':(h>
 
 function derive(){
  TODAY=pd(S.heute);TK=S.heute;
- ACT={};AK.forEach(k=>ACT[k]=[]);S.aktivitaeten.forEach(a=>ACT[a.Bereich].push(a.Name));
+ ACT={};AK.forEach(k=>ACT[k]=[]);S.aktivitaeten.forEach(a=>(ACT[a.Bereich]||ACT.erholung).push(a.Name));
  DAYS={};S.checkouts.forEach(c=>{if(c.Stimmung)DAYS[c.Datum]={m:c.Stimmung,e:c.Energie,c}});
  RATE=S.bewertungen.map(b=>({d:b.Datum,a:b.A,b:b.B,f:b.F,e:b.E,q:b.Q}));
  DONE={};S.routines.forEach(r=>DONE[r.ID]=new Set(S.doneHeute[r.ID]||[]));
@@ -72,7 +72,7 @@ const prevMon=()=>{const d=new Date(TODAY.getFullYear(),TODAY.getMonth()-1,1);re
 const monName=m=>MO[+m.slice(5)-1]+' '+m.slice(0,4);
 /** Vorschlag fürs Lebensrad aus einem Monat: wie oft der Bereich vorkam (Check-out, Kopf leeren, bei Gesundheit auch Trainings)
     und wie Freude/Energie im Schnitt bewertet waren. 8 Einträge im Monat zählen als „voll“. */
-function wheelSuggest(k,mon){const r=RATE.filter(x=>x.b===k&&x.d.slice(0,7)===mon);let n=r.length;
+function wheelSuggest(k,mon){if(k==='sicherheit')return secSuggest();const r=RATE.filter(x=>x.b===k&&x.d.slice(0,7)===mon);let n=r.length;
  if(k==='gesund'&&TR&&TR.monate&&TR.monate[mon])n+=TR.monate[mon].trainings||0;
  const vals=r.flatMap(x=>[x.f,x.e]).filter(v=>v!=null),q=vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:0;
  const v=Math.max(1,Math.min(10,Math.round(2+6*Math.min(1,n/8)+2*q)));return {v,n,q}}
@@ -216,13 +216,13 @@ V.rueckblick=()=>{const days=rbTab==='woche'?7:30,st=energyStats(30);
  let path='',dots='';pts.forEach((m,i)=>{if(m==null)return;const [x,y]=xy(i,m);path+=(path?' L':'M')+x.toFixed(1)+' '+y.toFixed(1);dots+='<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+(days>7?4:6)+'" fill="'+MC[m]+'" stroke="#fff" stroke-width="2"><title>'+ML[m]+'</title></circle>'});
  const lowK=AK.slice().sort((a,b)=>WHEEL[a]-WHEEL[b])[0],has=pts.some(x=>x!=null);
  return head('Rückblick','<div class="seg sm">'+[['woche','Woche'],['monat','30 Tage']].map(x=>'<button data-act="rb" data-t="'+x[0]+'" aria-pressed="'+(rbTab===x[0])+'">'+x[1]+'</button>').join('')+'</div>')+'<div class="g">'+
- card('w12','<span style="display:flex;align-items:center;width:100%;gap:10px">Lebensrad · '+monName(WMON)+'<button class="mo" data-go="monat" style="margin-left:auto">Monats-Check-in</button></span>','<div class="rad"><div id="radw">'+radar()+'</div><div><div class="sl">'+RAD.map(k=>'<label for="w_'+k+'">'+dot(k)+' '+A[k].n+'<span class="wl" id="wl_'+k+'">'+wlText(k)+'</span></label><b id="wv_'+k+'">'+WHEEL[k]+'</b><input type="range" id="w_'+k+'" min="1" max="10" value="'+WHEEL[k]+'">').join('')+'</div><div class="s" style="margin-top:10px;line-height:1.5">MINERVA schlägt jeden Wert vor: wie oft der Bereich im Monat vorkam (Check-out, Kopf leeren, bei Gesundheit auch Trainings) und wie Freude und Energie dabei waren. Im Monats-Check-in bestätigst oder korrigierst du ihn. 1 = liegt brach, 5 = geht so, 10 = genau so soll es sein.</div><div class="s" style="margin-top:12px;font-size:15px;color:var(--ink-2)" id="wlow">Am niedrigsten: <b>'+A[lowK].n+'</b>. Fang da an.</div></div></div>')+
+ card('w12','<span style="display:flex;align-items:center;width:100%;gap:10px">Lebensrad · '+monName(WMON)+'<button class="mo" data-go="monat" style="margin-left:auto">Monats-Check-in</button></span>','<div class="rad"><div id="radw">'+radar()+'</div><div><div class="sl">'+RAD.map(k=>'<label for="w_'+k+'">'+dot(k)+' '+A[k].n+'<span class="wl" id="wl_'+k+'">'+wlText(k)+'</span></label><b id="wv_'+k+'">'+WHEEL[k]+'</b><input type="range" id="w_'+k+'" min="1" max="10" value="'+WHEEL[k]+'">').join('')+'</div><div class="s" style="margin-top:10px;line-height:1.5">MINERVA schlägt jeden Wert vor: wie oft der Bereich im Monat vorkam (Check-out, Kopf leeren, bei Gesundheit auch Trainings) und wie Freude und Energie dabei waren, bei Sicherheit aus Notgroschen und Vermögensplan. Im Monats-Check-in bestätigst oder korrigierst du ihn. 1 = liegt brach, 5 = geht so, 10 = genau so soll es sein.</div><div class="s" style="margin-top:12px;font-size:15px;color:var(--ink-2)" id="wlow">Am niedrigsten: <b>'+A[lowK].n+'</b>. Fang da an.</div></div></div>')+
  card('w7','Stimmung',has?'<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;display:block" role="img" aria-label="Stimmungsverlauf">'+[1,3,5].map(m=>'<line x1="0" x2="'+W+'" y1="'+xy(0,m)[1]+'" y2="'+xy(0,m)[1]+'" stroke="rgba(15,36,32,.06)"/>').join('')+'<path d="'+path+'" fill="none" stroke="#0C2B25" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" opacity=".35"/>'+dots+'</svg><div class="lcl"><span>'+(days===7?WTL[add(TODAY,-6).getDay()]:add(TODAY,-29).getDate()+'. '+MO[add(TODAY,-29).getMonth()])+'</span><span>Heute</span></div>':empty('Noch kein Check-out in diesem Zeitraum. Abends auf „Check-out starten“, dann füllt sich die Kurve.'))+
  card('w5','Freude und Energie',quad(st,4))+
  card('w12',yrTitle(),yearGrid())+
  '</div>'};
 const monCnt=(k,m)=>RATE.filter(x=>x.b===k&&x.d.slice(0,7)===(m||TK.slice(0,7))).length;
-const wlText=(k,m)=>{m=m||WMON;const g=wheelSuggest(k,m);return WL[WHEEL[k]]+' · Vorschlag '+g.v+' ('+g.n+' Einträge)'};
+const wlText=(k,m)=>{m=m||WMON;const g=wheelSuggest(k,m);return WL[WHEEL[k]]+' · Vorschlag '+g.v+(g.s?' (aus Finanzen)':' ('+g.n+' Einträge)')};
 function radar(){const cx=150,cy=150,R=110,n=RAD.length,pt=(i,v)=>{const a=-Math.PI/2+i*2*Math.PI/n;return [cx+Math.cos(a)*R*v/10,cy+Math.sin(a)*R*v/10]};
  let s='<svg viewBox="0 0 300 300" style="width:100%;max-width:340px;height:auto;display:block;margin:0 auto;overflow:visible" role="img" aria-label="Lebensrad">';
  [2.5,5,7.5,10].forEach(v=>{s+='<polygon points="'+RAD.map((k,i)=>pt(i,v).join(',')).join(' ')+'" fill="none" stroke="rgba(15,36,32,.08)"/>'});
