@@ -23,7 +23,7 @@
    ========================================================= */
 
 /** Versionsnummer – wird in CORE angezeigt. Ändert sie sich, läuft setup() einmal automatisch. */
-const VERSION = '5.6';
+const VERSION = '6.0';
 
 /** Adresse des App-Icons (PNG, öffentlich erreichbar). Leer lassen = kein Favicon. */
 const ICON_URL = 'https://lh3.googleusercontent.com/d/1kUGkI86wJMVYHv4-W37eGHyfqQvrAI1Q#.png';
@@ -1997,7 +1997,7 @@ function setup() {
       const have = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
       cols.forEach(function (c) { if (have.indexOf(c) < 0) sh.getRange(1, sh.getLastColumn() + 1).setValue(c); });
     }
-    const rows = (SEED[name] || []).map(function (r) { return r.map(function (v) { return v === '__NOW__' ? now : v; }); });
+    const rows = (SEED[name] || []).map(function (r) { r = r.map(function (v) { return v === '__NOW__' ? now : v; }); while (r.length < cols.length) r.push(''); return r; });
     if (sh.getLastRow() < 2 && rows.length) sh.getRange(2, 1, rows.length, cols.length).setValues(rows);
     if (fresh) {
       sh.setFrozenRows(1);
@@ -2119,7 +2119,7 @@ function migrate55_() {
    ========================================================= */
 
 /** Funktionen, die die App nie aufrufen darf (Einrichtung, Webseite, Schlüssel). */
-const API_GESPERRT = ['doGet', 'doPost', 'setup', 'appEinrichten', 'appSchluesselErneuern'];
+const API_GESPERRT = ['doGet', 'doPost', 'setup', 'appEinrichten', 'appSchluesselErneuern', 'v6Einrichten', 'lifeAppOrdnen'];
 
 function doPost(e) {
   let out;
@@ -2183,7 +2183,7 @@ const SCHEMA = {
   "Einstellungen": ["Schluessel", "Wert", "Beschreibung"],
   "Routine_Typen": ["ID", "Name", "Icon", "Reihenfolge"],
   "Routine_Abschnitte": ["ID", "RoutineID", "Name", "Icon", "Farbe", "Reihenfolge"],
-  "Routine_Schritte": ["ID", "AbschnittID", "Schritt", "Hinweis", "Reihenfolge"],
+  "Routine_Schritte": ["ID", "AbschnittID", "Schritt", "Hinweis", "Reihenfolge", "Minimum"],
   "Routine_Status": ["RoutineID", "SchrittID", "Zeitpunkt"],
   "Aufgaben": ["ID", "Titel", "Faellig", "Erledigt", "Quelle", "Reihenfolge", "Erstellt"],
   "Ideen": ["ID", "Titel", "Typ", "Stufe", "Notiz", "Nutzen", "Aufwand", "Kategorie", "Horizont", "Erfuellt", "Erstellt", "Geaendert"],
@@ -2208,11 +2208,22 @@ const SCHEMA = {
   "Ariadne_Feedback": ["ID", "Datum", "TechnikID", "Technik", "ProblemID", "FunktionID", "Lage", "Energie", "Antrieb", "Geholfen", "Beantwortet"],
   "Watchlist": ["ID", "Art", "Titel", "Originaltitel", "Jahr", "ImdbID", "TmdbID", "Poster", "Genres", "Laufzeit", "Staffeln", "ImdbWertung", "TmdbWertung", "Beschreibung", "Anbieter", "AnbieterStand", "Status", "Quelle", "Erstellt"],
   "Spiele": ["ID", "Titel", "Plattform", "Status", "Cover", "Metacritic", "Wertung", "Genres", "Spielzeit", "Erschienen", "Notiz", "Bewertung", "BewGameplay", "BewGrafik", "BewStory", "BewSound", "BewWiederspielwert", "Lieblingsspiel", "RawgID", "Reihenfolge", "Erstellt", "Geaendert"],
-  "Spiele_Exemplare": ["ID", "SpielID", "Plattform", "Format", "Herkunft", "Erstellt"]
+  "Spiele_Exemplare": ["ID", "SpielID", "Plattform", "Format", "Herkunft", "Erstellt"],
+  "Checkout": ["ID", "Datum", "Stimmung", "Energie", "ZeitMit", "Gut", "Geaergert", "Erstellt", "Geaendert"],
+  "Aktivitaeten": ["ID", "Name", "Bereich", "Reihenfolge", "Aktiv"],
+  "Bewertungen": ["ID", "Datum", "Aktivitaet", "Bereich", "Freude", "Energie", "Quelle", "Erstellt"],
+  "Eingang": ["ID", "Zeitpunkt", "Text", "Typ", "Ziel", "Ref", "Sicher", "Status", "Notiz"],
+  "Supplements": ["ID", "Name", "Kurz", "Dosis", "Hinweis", "Zeit", "Tage", "Reihenfolge", "Aktiv"],
+  "Sonntagsliste": ["ID", "Titel", "Reihenfolge"],
+  "Tagesstatus": ["Datum", "Art", "RefID", "Zeitpunkt"],
+  "Lebensrad": ["Monat", "Bereich", "Wert"]
 };
 
 /** Startdaten für eine neue, leere Tabelle (eine Zeile je Eintrag, Spalten wie in SCHEMA). */
 const SEED = {
+  "Aktivitaeten": [["ak001", "Deep Work", "beruf", 1, true], ["ak002", "Meetings", "beruf", 2, true], ["ak003", "Mails", "beruf", 3, true], ["ak004", "Weiterbildung", "beruf", 4, true], ["ak005", "Präsentation", "beruf", 5, true], ["ak006", "Überstunden", "beruf", 6, true], ["ak007", "Training", "gesund", 7, true], ["ak008", "Laufen", "gesund", 8, true], ["ak009", "Fahrrad", "gesund", 9, true], ["ak010", "Wandern / Spazieren", "gesund", 10, true], ["ak011", "Gesund gekocht", "gesund", 11, true], ["ak012", "Früh ins Bett", "gesund", 12, true], ["ak013", "Arzttermin", "gesund", 13, true], ["ak014", "Familie angerufen", "familie", 14, true], ["ak015", "Familie besucht", "familie", 15, true], ["ak016", "Date", "familie", 16, true], ["ak017", "Zeit zu zweit", "familie", 17, true], ["ak018", "Zocken", "erholung", 18, true], ["ak019", "Serie", "erholung", 19, true], ["ak020", "Film", "erholung", 20, true], ["ak021", "Kino", "erholung", 21, true], ["ak022", "Lesen", "erholung", 22, true], ["ak023", "Musik", "erholung", 23, true], ["ak024", "Sauna", "erholung", 24, true], ["ak025", "Shopping", "erholung", 25, true], ["ak026", "Ausflug", "erholung", 26, true], ["ak027", "Nichts tun", "erholung", 27, true], ["ak028", "Freunde getroffen", "freunde", 28, true], ["ak029", "Telefonat", "freunde", 29, true], ["ak030", "Ausgehen", "freunde", 30, true], ["ak031", "Sport mit Freunden", "freunde", 31, true], ["ak032", "Nachrichten", "freunde", 32, true], ["ak033", "Aufräumen", "zuhause", 33, true], ["ak034", "Putzen", "zuhause", 34, true], ["ak035", "Wäsche", "zuhause", 35, true], ["ak036", "Einkaufen", "zuhause", 36, true], ["ak037", "Papierkram", "zuhause", 37, true], ["ak038", "Kochen", "zuhause", 38, true], ["ak039", "Pflanzen", "zuhause", 39, true]],
+  "Supplements": [["sp1", "Selen", "Se", "Natriumselenit 100 µg · 1 Kapsel", "nicht mit Vitamin C oder O-Saft", "morgens", "", 1, true], ["sp2", "Omega-3", "Ω3", "Algenöl · 1 Kapsel", "", "morgens", "", 2, true], ["sp3", "Vitamin B6", "B6", "P-5-P 25 mg · 1 Kapsel", "nur Mo, Mi, Fr, So", "morgens", "1,3,5,0", 3, true], ["sp4", "Vitamin D3 + K2", "D3", "4 Tropfen = 4000 IE + K2", "", "morgens", "", 4, true], ["sp5", "Magnesium", "Mg", "Glycinat 150 mg · 1 Kapsel", "", "abends", "", 5, true]],
+  "Sonntagsliste": [["so1", "Pflanzen gießen", 1], ["so2", "Wochenrückblick", 2], ["so3", "Essen für die Woche planen", 3], ["so4", "Aufgaben sortieren", 4], ["so5", "Bettwäsche wechseln", 5]],
   "Einstellungen": [
     ["NAME", "", "Dein Name für die Begrüßung"],
     ["ROUTINE_MORGEN_UHRZEIT", "4", "Ab dieser Stunde zeigt MINERVA die Tag-Routine"],
@@ -2354,3 +2365,311 @@ const SEED = {
     ["af15", "Ich entscheide, was jetzt wichtig ist.", "immer", 15]
   ]
 };
+
+/* =========================================================
+   10. MINERVA 6 – Lebens-Dashboard (neue Oberfläche unter /v6)
+   Rein additiv: neue Blätter, keine Änderung an bestehenden Daten.
+   Tagesgrenze: 04:00 Uhr (wie die Tag-Routine).
+   ========================================================= */
+
+const V6_BEREICHE = ['beruf', 'gesund', 'familie', 'erholung', 'freunde', 'zuhause'];
+const V6_TRAINING_SHEET = '1GnxkpF-BSa0EsJlYGDvuV0ZPszLdDFsU1v5tuaIcuG8';
+const V6_NEWS = {
+  welt: 'https://www.tagesschau.de/ausland/index~rss2.xml',
+  deutschland: 'https://www.tagesschau.de/inland/index~rss2.xml',
+  berlin: 'https://www.rbb24.de/aktuell/index.xml/feed=rss.xml'
+};
+
+function v6Tz_() { return Session.getScriptTimeZone() || 'Europe/Berlin'; }
+/** Heutiges Datum als JJJJ-MM-TT; vor 4 Uhr zählt noch der Vortag. */
+function v6Heute_() {
+  const d = new Date(Date.now() - 4 * 3600 * 1000);
+  return Utilities.formatDate(d, v6Tz_(), 'yyyy-MM-dd');
+}
+function v6Tagesbeginn_() {
+  const h = v6Heute_().split('-').map(Number);
+  const s = Utilities.formatDate(new Date(), v6Tz_(), 'Z'); // z. B. +0100
+  return new Date(v6Heute_() + 'T04:00:00' + s.slice(0, 3) + ':' + s.slice(3));
+}
+function v6Datum_(v) {
+  if (v === '' || v == null) return '';
+  if (v instanceof Date) return Utilities.formatDate(v, v6Tz_(), 'yyyy-MM-dd');
+  const s = String(v).replace(/^'/, '').trim();
+  let m = s.match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) return m[1] + '-' + m[2] + '-' + m[3];
+  m = s.match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/); if (m) return m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2);
+  const d = new Date(s); return isNaN(d) ? '' : Utilities.formatDate(d, v6Tz_(), 'yyyy-MM-dd');
+}
+function v6Zahl_(v) {
+  if (typeof v === 'number') return v;
+  const s = String(v == null ? '' : v).replace(/\./g, '').replace(',', '.').trim();
+  const n = parseFloat(s); return isNaN(n) ? null : n;
+}
+function v6Liste_(v) { return String(v || '').split(',').map(function (x) { return x.trim(); }).filter(String); }
+
+/** Alles, was die neue Oberfläche beim Start braucht. */
+function v6Boot() {
+  const heute = v6Heute_(), ab = v6Tagesbeginn_().getTime();
+  const j = janusData_();
+  const statusHeute = {};
+  readTable_('Routine_Status').forEach(function (s) {
+    const t = new Date(s.Zeitpunkt).getTime();
+    if (t >= ab) (statusHeute[String(s.RoutineID)] = statusHeute[String(s.RoutineID)] || []).push(String(s.SchrittID));
+  });
+  const minimum = {};
+  readTable_('Routine_Schritte').forEach(function (s) { if (bool_(s.Minimum)) minimum[String(s.ID)] = true; });
+  const tages = readTable_('Tagesstatus').filter(function (t) { return v6Datum_(t.Datum) === heute; });
+  const seit = Utilities.formatDate(new Date(Date.now() - 400 * 864e5), v6Tz_(), 'yyyy-MM-dd');
+  const seit90 = Utilities.formatDate(new Date(Date.now() - 120 * 864e5), v6Tz_(), 'yyyy-MM-dd');
+  const v = vestaData_(), h = harmoniaData_(), c = clioData_();
+  return {
+    heute: heute,
+    name: setting_('NAME', 'David'),
+    routines: j.routines, sections: j.sections,
+    steps: j.steps.map(function (s) { return { ID: s.ID, AbschnittID: s.AbschnittID, Schritt: s.Schritt, Minimum: !!minimum[s.ID] }; }),
+    doneHeute: statusHeute,
+    supplements: readTable_('Supplements').filter(function (s) { return s.Name && !(s.Aktiv === false || String(s.Aktiv).toUpperCase() === 'FALSE'); }).sort(byOrder_).map(function (s) {
+      return { ID: String(s.ID), Name: String(s.Name), Kurz: String(s.Kurz || ''), Dosis: String(s.Dosis || ''), Hinweis: String(s.Hinweis || ''),
+        Zeit: String(s.Zeit || 'morgens'), Tage: v6Liste_(s.Tage).map(Number) };
+    }),
+    sonntag: readTable_('Sonntagsliste').filter(function (s) { return s.Titel; }).sort(byOrder_).map(function (s) { return { ID: String(s.ID), Titel: String(s.Titel) }; }),
+    tagesstatus: tages.map(function (t) { return String(t.Art) + ':' + String(t.RefID); }),
+    aktivitaeten: readTable_('Aktivitaeten').filter(function (a) { return a.Name && !(String(a.Aktiv).toUpperCase() === 'FALSE'); }).sort(byOrder_).map(function (a) {
+      return { ID: String(a.ID), Name: String(a.Name), Bereich: V6_BEREICHE.indexOf(String(a.Bereich)) > -1 ? String(a.Bereich) : 'erholung' };
+    }),
+    checkouts: readTable_('Checkout').map(function (r) {
+      return { Datum: v6Datum_(r.Datum), Stimmung: Number(r.Stimmung) || 0, Energie: Number(r.Energie) || 0, ZeitMit: v6Liste_(r.ZeitMit), Gut: String(r.Gut || ''), Geaergert: String(r.Geaergert || '') };
+    }).filter(function (r) { return r.Datum >= seit; }),
+    bewertungen: readTable_('Bewertungen').map(function (r) {
+      return { Datum: v6Datum_(r.Datum), A: String(r.Aktivitaet), B: String(r.Bereich), F: r.Freude === '' ? null : Number(r.Freude), E: r.Energie === '' ? null : Number(r.Energie), Q: String(r.Quelle || 'checkout') };
+    }).filter(function (r) { return r.Datum >= seit90; }),
+    lebensrad: readTable_('Lebensrad').map(function (r) { return { Monat: String(r.Monat).replace(/^'/, ''), Bereich: String(r.Bereich), Wert: Number(r.Wert) || 0 }; }),
+    aufgaben: j.aufgaben.filter(function (a) { return !a.Erledigt; }).map(function (a) { return { ID: a.ID, Titel: a.Titel, Faellig: a.Faellig }; }),
+    einkauf: v.items.filter(function (i) { return !i.ImWagen; }).map(function (i) { return { ID: i.ID, Artikel: i.Artikel }; }),
+    zutaten: v.rezepte.map(function (r) { return { Rezept: r.Titel, Zutaten: r.Zutaten }; }),
+    personen: h.personen.map(function (p) { return { Name: p.Name, Beziehung: p.Beziehung }; }),
+    bucket: (c.wuensche || []).map(function (b) { return { ID: String(b.ID), Titel: String(b.Titel || '') }; }),
+    eingang: readTable_('Eingang').slice(-30).map(v6EingangOut_),
+    termine: v6Termine_()
+  };
+}
+
+/* ---------- Kalender (Google Kalender, nur lesen + Termine aus „Kopf leeren“) ---------- */
+function v6Termine_() {
+  try {
+    const cal = CalendarApp.getDefaultCalendar(), out = [];
+    const start = v6Tagesbeginn_(); const ende = new Date(start.getTime() + 2 * 864e5);
+    cal.getEvents(new Date(), ende).slice(0, 12).forEach(function (e) {
+      out.push({ Titel: e.getTitle(), Start: e.getStartTime().toISOString(), Ganztag: e.isAllDayEvent() });
+    });
+    return out;
+  } catch (e) { return { fehler: 'Kalender nicht freigegeben – einmal v6Einrichten() im Editor ausführen.' }; }
+}
+
+/* ---------- Routinen: Häkchen gelten für den heutigen Tag ---------- */
+function v6RoutineToggle(routineId, stepId) {
+  return withLock_(function () {
+    const r = String(routineId), s = String(stepId), ab = v6Tagesbeginn_().getTime();
+    const rows = readTable_('Routine_Status').filter(function (x) { return String(x.RoutineID) === r && String(x.SchrittID) === s; });
+    const heute = rows.some(function (x) { return new Date(x.Zeitpunkt).getTime() >= ab; });
+    if (heute) deleteWhere_('Routine_Status', function (x) { return String(x.RoutineID) === r && String(x.SchrittID) === s; });
+    else if (rows.length) updateWhere_('Routine_Status', function (x) { return String(x.RoutineID) === r && String(x.SchrittID) === s; }, { Zeitpunkt: new Date() });
+    else appendRow_('Routine_Status', { RoutineID: r, SchrittID: s, Zeitpunkt: new Date() });
+    return true;
+  });
+}
+function v6SchrittMinimum(stepId, on) {
+  return withLock_(function () { updateWhere_('Routine_Schritte', function (x) { return String(x.ID) === String(stepId); }, { Minimum: !!on }); return true; });
+}
+/** Gewohnheit andocken: neuer Schritt direkt nach einem bestehenden. */
+function v6SchrittAndocken(nachStepId, text) {
+  return withLock_(function () {
+    const t = text_(text, 120); if (!t) throw new Error('Bitte die neue Gewohnheit eingeben.');
+    const all = readTable_('Routine_Schritte'); const anker = all.filter(function (x) { return String(x.ID) === String(nachStepId); })[0];
+    if (!anker) throw new Error('Anker-Schritt nicht gefunden – bitte neu laden.');
+    const sec = String(anker.AbschnittID), pos = Number(anker.Reihenfolge) || 0;
+    updateWhere_('Routine_Schritte', function (x) { return String(x.AbschnittID) === sec && (Number(x.Reihenfolge) || 0) > pos; }, function (x) { return { Reihenfolge: (Number(x.Reihenfolge) || 0) + 1 }; });
+    const id = newId_('s'); appendRow_('Routine_Schritte', { ID: id, AbschnittID: sec, Schritt: t, Hinweis: 'angedockt nach ' + anker.Schritt, Reihenfolge: pos + 1 });
+    return id;
+  });
+}
+
+/* ---------- Tagesstatus: Supplements und Sonntagsliste (gelten nur für heute) ---------- */
+function v6TagToggle(art, refId) {
+  return withLock_(function () {
+    const a = String(art), id = String(refId), heute = v6Heute_();
+    const n = deleteWhere_('Tagesstatus', function (x) { return v6Datum_(x.Datum) === heute && String(x.Art) === a && String(x.RefID) === id; });
+    if (!n) appendRow_('Tagesstatus', { Datum: "'" + heute, Art: a, RefID: id, Zeitpunkt: new Date() });
+    return !n;
+  });
+}
+
+/* ---------- Check-out ---------- */
+/** p: { datum?, stimmung 1–5, energie 1–5, zeitMit [], gut, geaergert, r: { Aktivität: { f: -1|1|null, e: -1|1|null } } } */
+function v6Checkout(p) {
+  return withLock_(function () {
+    const d = /^\d{4}-\d{2}-\d{2}$/.test(String(p && p.datum)) ? p.datum : v6Heute_();
+    const obj = { Stimmung: Number(p.stimmung) || '', Energie: Number(p.energie) || '', ZeitMit: (p.zeitMit || []).map(function (x) { return text_(x, 40); }).join(', '),
+      Gut: text_(p.gut, 1000), Geaergert: text_(p.geaergert, 1000), Geaendert: new Date() };
+    const n = updateWhere_('Checkout', function (x) { return v6Datum_(x.Datum) === d; }, obj);
+    if (!n) appendRow_('Checkout', Object.assign({ ID: newId_('co'), Datum: "'" + d, Erstellt: new Date() }, obj));
+    const akt = {}; readTable_('Aktivitaeten').forEach(function (a) { akt[String(a.Name)] = String(a.Bereich); });
+    deleteWhere_('Bewertungen', function (x) { return v6Datum_(x.Datum) === d && String(x.Quelle || 'checkout') === 'checkout'; });
+    Object.keys(p.r || {}).forEach(function (name) {
+      const r = p.r[name] || {}; const nm = text_(name, 80); if (!nm) return;
+      if (!akt[nm]) { appendRow_('Aktivitaeten', { ID: newId_('ak'), Name: nm, Bereich: V6_BEREICHE.indexOf(r.b) > -1 ? r.b : 'erholung', Reihenfolge: 999, Aktiv: true }); akt[nm] = r.b || 'erholung'; }
+      appendRow_('Bewertungen', { ID: newId_('bw'), Datum: "'" + d, Aktivitaet: nm, Bereich: akt[nm], Freude: r.f === 1 || r.f === -1 ? r.f : '', Energie: r.e === 1 || r.e === -1 ? r.e : '', Quelle: 'checkout', Erstellt: new Date() });
+    });
+    return true;
+  });
+}
+
+function v6Lebensrad(monat, werte) {
+  return withLock_(function () {
+    const m = /^\d{4}-\d{2}$/.test(String(monat)) ? monat : Utilities.formatDate(new Date(), v6Tz_(), 'yyyy-MM');
+    Object.keys(werte || {}).forEach(function (b) {
+      if (V6_BEREICHE.indexOf(b) < 0) return; const w = Math.max(1, Math.min(10, Number(werte[b]) || 1));
+      const n = updateWhere_('Lebensrad', function (x) { return String(x.Monat).replace(/^'/, '') === m && String(x.Bereich) === b; }, { Wert: w });
+      if (!n) appendRow_('Lebensrad', { Monat: "'" + m, Bereich: b, Wert: w });
+    });
+    return true;
+  });
+}
+
+function v6AktivitaetAdd(name, bereich) {
+  return withLock_(function () {
+    const n = text_(name, 80); if (!n) throw new Error('Bitte einen Namen eingeben.');
+    const b = V6_BEREICHE.indexOf(bereich) > -1 ? bereich : 'erholung';
+    const hit = updateWhere_('Aktivitaeten', function (x) { return String(x.Name).toLowerCase() === n.toLowerCase(); }, { Aktiv: true, Bereich: b });
+    if (!hit) appendRow_('Aktivitaeten', { ID: newId_('ak'), Name: n, Bereich: b, Reihenfolge: nextOrder_(readTable_('Aktivitaeten')), Aktiv: true });
+    return true;
+  });
+}
+/** Aus der Liste nehmen (bleibt im Sheet, alte Bewertungen bleiben gültig). */
+function v6AktivitaetAus(id) {
+  return withLock_(function () { updateWhere_('Aktivitaeten', function (x) { return String(x.ID) === String(id); }, { Aktiv: false }); return true; });
+}
+
+/* ---------- Kopf leeren: legt sofort ab, merkt sich alles im „Eingang“ (Rückgängig möglich) ---------- */
+function v6EingangOut_(r) {
+  return { ID: String(r.ID), Zeitpunkt: r.Zeitpunkt, Text: String(r.Text || ''), Typ: String(r.Typ || ''), Ziel: String(r.Ziel || ''), Sicher: bool_(r.Sicher),
+    Status: String(r.Status || ''), Notiz: String(r.Notiz || '') };
+}
+/** items: [{ text, typ: aufgabe|aufgabe-da|einkauf|einkauf-da|termin|geschafft|idee|bucket-da|routine|sonntag-da, ziel, sicher, datum?, zeit?, bereich?, person? }] */
+function v6Ablegen(items) {
+  return withLock_(function () {
+    const out = [];
+    (items || []).slice(0, 30).forEach(function (it) {
+      const typ = String(it.typ || 'aufgabe'), ziel = text_(it.ziel || it.text, 300), heute = v6Heute_();
+      let ref = '', status = 'abgelegt', notiz = '';
+      try {
+        if (typ === 'aufgabe') {
+          ref = 'Aufgaben:' + newId_('a');
+          const f = /^\d{4}-\d{2}-\d{2}$/.test(String(it.datum || '')) ? "'" + it.datum : '';
+          appendRow_('Aufgaben', { ID: ref.split(':')[1], Titel: ziel, Faellig: f, Erledigt: false, Quelle: 'kopf', Reihenfolge: nextOrder_(readTable_('Aufgaben')), Erstellt: new Date() });
+        } else if (typ === 'einkauf') {
+          ref = 'Einkauf:' + newId_('e');
+          appendRow_('Einkauf', { ID: ref.split(':')[1], Artikel: ziel, KategorieID: 'sonstiges', ImWagen: false, Quelle: 'kopf', Erstellt: new Date() });
+        } else if (typ === 'termin' && it.datum) {
+          const start = new Date(it.datum + 'T' + (it.zeit || '09:00') + ':00');
+          const ev = it.zeit ? CalendarApp.getDefaultCalendar().createEvent(ziel, start, new Date(start.getTime() + 3600 * 1000)) : CalendarApp.getDefaultCalendar().createAllDayEvent(ziel, start);
+          ref = 'Kalender:' + ev.getId();
+        } else if (typ === 'geschafft') {
+          ref = 'Bewertungen:' + newId_('bw');
+          appendRow_('Bewertungen', { ID: ref.split(':')[1], Datum: "'" + heute, Aktivitaet: text_(it.ziel, 80), Bereich: V6_BEREICHE.indexOf(it.bereich) > -1 ? it.bereich : 'erholung', Freude: '', Energie: '', Quelle: 'kopf', Erstellt: new Date() });
+          if (it.person) notiz = 'mit ' + text_(it.person, 60);
+        } else if (typ === 'idee') {
+          ref = 'Bucket_List:' + newId_('bl');
+          appendRow_('Bucket_List', { ID: ref.split(':')[1], Titel: ziel, Kategorie: 'Sonstiges', Horizont: 'Irgendwann', Notiz: 'aus „Kopf leeren“', Status: 'offen', Erstellt: new Date(), Geaendert: new Date() });
+        } else { status = typ.slice(-3) === '-da' ? 'vorhanden' : 'vorschlag'; }
+      } catch (e) { status = 'fehler'; notiz = e.message; }
+      const id = newId_('in');
+      const row = { ID: id, Zeitpunkt: new Date(), Text: text_(it.text, 500), Typ: typ, Ziel: ziel, Ref: ref, Sicher: !!it.sicher, Status: status, Notiz: notiz };
+      appendRow_('Eingang', row); out.push(v6EingangOut_(row));
+    });
+    return out;
+  });
+}
+/** Nimmt nur zurück, was „Kopf leeren“ selbst angelegt hat. */
+function v6Rueckgaengig(eingangId) {
+  return withLock_(function () {
+    const r = readTable_('Eingang').filter(function (x) { return String(x.ID) === String(eingangId); })[0];
+    if (!r) throw new Error('Eintrag nicht gefunden.');
+    const ref = String(r.Ref || ''), blatt = ref.split(':')[0], id = ref.slice(blatt.length + 1);
+    if (blatt === 'Kalender') { try { CalendarApp.getDefaultCalendar().getEventById(id).deleteEvent(); } catch (e) {} }
+    else if (['Aufgaben', 'Einkauf', 'Bewertungen', 'Bucket_List'].indexOf(blatt) > -1 && id) deleteWhere_(blatt, function (x) { return String(x.ID) === id; });
+    updateWhere_('Eingang', function (x) { return String(x.ID) === String(eingangId); }, { Status: 'zurueckgenommen' });
+    return true;
+  });
+}
+
+/* ---------- Training-Sheet (nur lesen) ---------- */
+function v6Training() {
+  const cache = CacheService.getScriptCache(), hit = cache.get('v6training');
+  if (hit) return JSON.parse(hit);
+  const out = { stand: '', monate: {}, wochen: [], gewicht: [], letztes: '', rad: {}, fehler: '' };
+  try {
+    const ss = SpreadsheetApp.openById(setting_('TRAINING_SHEET_ID', V6_TRAINING_SHEET));
+    const tab = function (n) { const sh = ss.getSheetByName(n); if (!sh || sh.getLastRow() < 2) return []; const v = sh.getDataRange().getValues(); return v; };
+    const e = tab('Einheiten');
+    if (e.length) { const h = e[0].map(String); const iD = h.indexOf('Datum'), iG = h.indexOf('Gesamt (min)');
+      e.slice(1).forEach(function (r) { const d = v6Datum_(r[iD]); if (!d) return; const m = d.slice(0, 7); const o = out.monate[m] = out.monate[m] || { trainings: 0, minuten: 0 }; o.trainings++; o.minuten += v6Zahl_(r[iG]) || 0; if (d > out.letztes) out.letztes = d; }); }
+    const g = tab('Garmin');
+    if (g.length) { const h = g[0].map(String); const iD = h.indexOf('Datum'), iA = h.indexOf('Aktivität'), iK = h.indexOf('Distanz (km)');
+      g.slice(1).forEach(function (r) { const d = v6Datum_(r[iD]); if (!d || !/rad/i.test(String(r[iA]))) return; const m = d.slice(0, 7); out.rad[m] = (out.rad[m] || 0) + (v6Zahl_(r[iK]) || 0); }); }
+    const ge = ss.getSheetByName('Gesundheit');
+    if (ge && ge.getLastRow() > 2) { const v = ge.getDataRange().getValues(); const h = v[1].map(String);
+      const iW = h.indexOf('Woche ab'), iR = h.indexOf('Ruhepuls'), iS = h.indexOf('Schlaf-Score'), iT = h.indexOf('Ø Stress'), iGD = h.indexOf('Datum'), iGK = h.indexOf('Gewicht (kg)');
+      v.slice(2).forEach(function (r) {
+        const w = v6Datum_(r[iW]); if (w) out.wochen.push({ w: w, ruhepuls: v6Zahl_(r[iR]), schlaf: v6Zahl_(r[iS]), stress: v6Zahl_(r[iT]) });
+        const gd = v6Datum_(r[iGD]); if (gd && v6Zahl_(r[iGK])) out.gewicht.push({ d: gd, kg: v6Zahl_(r[iGK]) });
+      }); }
+    out.stand = out.letztes;
+  } catch (err) { out.fehler = 'Training-Sheet nicht lesbar: ' + err.message; }
+  cache.put('v6training', JSON.stringify(out), 1800);
+  return out;
+}
+
+/* ---------- Nachrichten (RSS, ohne KI) ---------- */
+function v6News() {
+  const cache = CacheService.getScriptCache(), hit = cache.get('v6news');
+  if (hit) return JSON.parse(hit);
+  const out = [];
+  Object.keys(V6_NEWS).forEach(function (k) {
+    const url = setting_('NEWS_' + k.toUpperCase(), V6_NEWS[k]);
+    try {
+      const xml = UrlFetchApp.fetch(url, { muteHttpExceptions: true, followRedirects: true }).getContentText();
+      const items = xml.split(/<item[\s>]/).slice(1, 3);
+      items.forEach(function (it) {
+        const tag = function (t) { const m = it.match(new RegExp('<' + t + '[^>]*>([\\s\\S]*?)</' + t + '>')); return m ? m[1].replace(/<!\[CDATA\[|\]\]>/g, '').trim() : ''; };
+        const desc = tag('description'), cont = tag('content:encoded');
+        const img = (it.match(/<enclosure[^>]+url="([^"]+)"/) || it.match(/<media:content[^>]+url="([^"]+)"/) || (cont + desc).match(/<img[^>]+src="([^"]+)"/) || [])[1] || '';
+        const plain = function (s) { return s.replace(/<[^>]+>/g, ' ').replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&#[0-9]+;/g, '').replace(/\s+/g, ' ').trim(); };
+        out.push({ bereich: k, titel: plain(tag('title')), text: plain(desc).slice(0, 220), link: tag('link'), bild: img });
+      });
+    } catch (e) { out.push({ bereich: k, fehler: e.message }); }
+  });
+  cache.put('v6news', JSON.stringify(out), 1800);
+  return out;
+}
+
+/* ---------- Einmalig im Editor ausführen ---------- */
+/** Fragt die neuen Berechtigungen ab (Kalender, Training-Sheet, Nachrichten). */
+function v6Einrichten() {
+  setup();
+  CalendarApp.getDefaultCalendar().getName();
+  try { SpreadsheetApp.openById(setting_('TRAINING_SHEET_ID', V6_TRAINING_SHEET)).getName(); } catch (e) { console.warn(e.message); }
+  console.log('MINERVA 6 ist eingerichtet.');
+  return 'ok';
+}
+/** Sortiert den Drive-Ordner „Life App“: Unterordner anlegen, MINERVA-Sheet und Training-Sheet einsortieren, Garmin-CSVs nach „Importe“. */
+function lifeAppOrdnen() {
+  const root = DriveApp.getFolderById(setting_('LIFE_APP_ORDNER', '1xz3yDs1Hrn9uITc7CGl4tgBQ1vopC9vu'));
+  const sub = function (n) { const it = root.getFoldersByName(n); return it.hasNext() ? it.next() : root.createFolder(n); };
+  const daten = sub('Daten'), importe = sub('Importe'); sub('Fotos');
+  DriveApp.getFileById(ss_().getId()).moveTo(daten);
+  try { DriveApp.getFileById(setting_('TRAINING_SHEET_ID', V6_TRAINING_SHEET)).moveTo(daten); } catch (e) {}
+  const files = root.getFiles();
+  while (files.hasNext()) { const f = files.next(); if (/\.csv$/i.test(f.getName())) f.moveTo(importe); }
+  console.log('Life App sortiert: Daten, Importe, Fotos.');
+  return 'ok';
+}

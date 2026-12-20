@@ -21,6 +21,8 @@ self.addEventListener('fetch', function (e) {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
+  // MINERVA 6 unter …/v6/ hat einen eigenen Service Worker
+  if (url.origin === self.location.origin && url.pathname.indexOf('/v6/') > -1) return;
   if (url.origin === self.location.origin) {
     const key = req.mode === 'navigate' ? './index.html' : req;
     e.respondWith(caches.open(APP).then(function (c) {
