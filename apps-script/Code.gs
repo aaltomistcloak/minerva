@@ -23,7 +23,7 @@
    ========================================================= */
 
 /** Versionsnummer – wird in CORE angezeigt. Ändert sie sich, läuft setup() einmal automatisch. */
-const VERSION = '6.0';
+const VERSION = '6.2';
 
 /** Adresse des App-Icons (PNG, öffentlich erreichbar). Leer lassen = kein Favicon. */
 const ICON_URL = 'https://lh3.googleusercontent.com/d/1kUGkI86wJMVYHv4-W37eGHyfqQvrAI1Q#.png';
@@ -1117,7 +1117,7 @@ function clioKatDelete(id) {
    Blatt „Bucket_List“. Status: offen, erfuellt, entfernt (die Zeile bleibt im Blatt). */
 
 const BUCKET_KATEGORIEN = ['Reisen & Orte', 'Erlebnisse & Abenteuer', 'Lernen & Können', 'Persönliches & Kreatives', 'Sonstiges'];
-const BUCKET_HORIZONTE = ['Bald', 'In ein paar Jahren', 'Irgendwann'];
+const BUCKET_HORIZONTE = ['Jahresziel', 'Bald', 'In ein paar Jahren', 'Irgendwann'];
 
 function bucketData_() {
   return readTable_('Bucket_List').filter(function (w) { return w.Titel && String(w.Status || 'offen') !== 'entfernt'; }).map(function (w) {
@@ -2221,7 +2221,7 @@ const SCHEMA = {
 
 /** Startdaten für eine neue, leere Tabelle (eine Zeile je Eintrag, Spalten wie in SCHEMA). */
 const SEED = {
-  "Aktivitaeten": [["ak001", "Deep Work", "beruf", 1, true], ["ak002", "Meetings", "beruf", 2, true], ["ak003", "Mails", "beruf", 3, true], ["ak004", "Weiterbildung", "beruf", 4, true], ["ak005", "Präsentation", "beruf", 5, true], ["ak006", "Überstunden", "beruf", 6, true], ["ak007", "Training", "gesund", 7, true], ["ak008", "Laufen", "gesund", 8, true], ["ak009", "Fahrrad", "gesund", 9, true], ["ak010", "Wandern / Spazieren", "gesund", 10, true], ["ak011", "Gesund gekocht", "gesund", 11, true], ["ak012", "Früh ins Bett", "gesund", 12, true], ["ak013", "Arzttermin", "gesund", 13, true], ["ak014", "Familie angerufen", "familie", 14, true], ["ak015", "Familie besucht", "familie", 15, true], ["ak016", "Date", "familie", 16, true], ["ak017", "Zeit zu zweit", "familie", 17, true], ["ak018", "Zocken", "erholung", 18, true], ["ak019", "Serie", "erholung", 19, true], ["ak020", "Film", "erholung", 20, true], ["ak021", "Kino", "erholung", 21, true], ["ak022", "Lesen", "erholung", 22, true], ["ak023", "Musik", "erholung", 23, true], ["ak024", "Sauna", "erholung", 24, true], ["ak025", "Shopping", "erholung", 25, true], ["ak026", "Ausflug", "erholung", 26, true], ["ak027", "Nichts tun", "erholung", 27, true], ["ak028", "Freunde getroffen", "freunde", 28, true], ["ak029", "Telefonat", "freunde", 29, true], ["ak030", "Ausgehen", "freunde", 30, true], ["ak031", "Sport mit Freunden", "freunde", 31, true], ["ak032", "Nachrichten", "freunde", 32, true], ["ak033", "Aufräumen", "zuhause", 33, true], ["ak034", "Putzen", "zuhause", 34, true], ["ak035", "Wäsche", "zuhause", 35, true], ["ak036", "Einkaufen", "zuhause", 36, true], ["ak037", "Papierkram", "zuhause", 37, true], ["ak038", "Kochen", "zuhause", 38, true], ["ak039", "Pflanzen", "zuhause", 39, true]],
+  "Aktivitaeten": [["ak001", "Deep Work", "beruf", 1, true], ["ak002", "Meetings", "beruf", 2, true], ["ak003", "Mails", "beruf", 3, true], ["ak004", "Weiterbildung", "beruf", 4, true], ["ak005", "Präsentation", "beruf", 5, true], ["ak006", "Überstunden", "beruf", 6, true], ["ak007", "Training", "gesund", 7, true], ["ak008", "Laufen", "gesund", 8, true], ["ak009", "Fahrrad", "gesund", 9, true], ["ak010", "Wandern / Spazieren", "gesund", 10, true], ["ak011", "Gesund gekocht", "gesund", 11, true], ["ak012", "Früh ins Bett", "gesund", 12, true], ["ak013", "Arzttermin", "gesund", 13, true], ["ak014", "Familie angerufen", "familie", 14, true], ["ak015", "Familie besucht", "familie", 15, true], ["ak016", "Date", "familie", 16, true], ["ak017", "Zeit zu zweit", "familie", 17, true], ["ak018", "Zocken", "erholung", 18, true], ["ak019", "Serie", "erholung", 19, true], ["ak020", "Film", "erholung", 20, true], ["ak021", "Kino", "erholung", 21, true], ["ak022", "Lesen", "erholung", 22, true], ["ak023", "Musik", "erholung", 23, true], ["ak024", "Sauna", "erholung", 24, true], ["ak025", "Shopping", "erholung", 25, true], ["ak026", "Ausflug", "erholung", 26, true], ["ak027", "Nichts tun", "erholung", 27, true], ["ak028", "Freunde getroffen", "familie", 28, true], ["ak029", "Telefonat", "familie", 29, true], ["ak030", "Ausgehen", "familie", 30, true], ["ak031", "Sport mit Freunden", "familie", 31, true], ["ak032", "Nachrichten", "familie", 32, true], ["ak033", "Aufräumen", "zuhause", 33, true], ["ak034", "Putzen", "zuhause", 34, true], ["ak035", "Wäsche", "zuhause", 35, true], ["ak036", "Einkaufen", "zuhause", 36, true], ["ak037", "Papierkram", "zuhause", 37, true], ["ak038", "Kochen", "zuhause", 38, true], ["ak039", "Pflanzen", "zuhause", 39, true]],
   "Supplements": [["sp1", "Selen", "Se", "Natriumselenit 100 µg · 1 Kapsel", "nicht mit Vitamin C oder O-Saft", "morgens", "", 1, true], ["sp2", "Omega-3", "Ω3", "Algenöl · 1 Kapsel", "", "morgens", "", 2, true], ["sp3", "Vitamin B6", "B6", "P-5-P 25 mg · 1 Kapsel", "nur Mo, Mi, Fr, So", "morgens", "1,3,5,0", 3, true], ["sp4", "Vitamin D3 + K2", "D3", "4 Tropfen = 4000 IE + K2", "", "morgens", "", 4, true], ["sp5", "Magnesium", "Mg", "Glycinat 150 mg · 1 Kapsel", "", "abends", "", 5, true]],
   "Sonntagsliste": [["so1", "Pflanzen gießen", 1], ["so2", "Wochenrückblick", 2], ["so3", "Essen für die Woche planen", 3], ["so4", "Aufgaben sortieren", 4], ["so5", "Bettwäsche wechseln", 5]],
   "Einstellungen": [
@@ -2372,7 +2372,9 @@ const SEED = {
    Tagesgrenze: 04:00 Uhr (wie die Tag-Routine).
    ========================================================= */
 
-const V6_BEREICHE = ['beruf', 'gesund', 'familie', 'erholung', 'freunde', 'zuhause'];
+const V6_BEREICHE = ['beruf', 'gesund', 'familie', 'erholung', 'zuhause', 'sicherheit'];
+/** Seit 20.12.2026: „Freunde“ gehört zu „Familie & Freunde“ (ID familie). Alte Zeilen bleiben unverändert im Sheet und werden beim Lesen umgedeutet. */
+function v6Bereich_(b) { b = String(b || ''); if (b === 'freunde') return 'familie'; return V6_BEREICHE.indexOf(b) > -1 ? b : 'erholung'; }
 const V6_TRAINING_SHEET = '1GnxkpF-BSa0EsJlYGDvuV0ZPszLdDFsU1v5tuaIcuG8';
 const V6_NEWS = {
   welt: 'https://www.tagesschau.de/ausland/index~rss2.xml',
@@ -2434,21 +2436,22 @@ function v6Boot() {
     sonntag: readTable_('Sonntagsliste').filter(function (s) { return s.Titel; }).sort(byOrder_).map(function (s) { return { ID: String(s.ID), Titel: String(s.Titel) }; }),
     tagesstatus: tages.map(function (t) { return String(t.Art) + ':' + String(t.RefID); }),
     aktivitaeten: readTable_('Aktivitaeten').filter(function (a) { return a.Name && !(String(a.Aktiv).toUpperCase() === 'FALSE'); }).sort(byOrder_).map(function (a) {
-      return { ID: String(a.ID), Name: String(a.Name), Bereich: V6_BEREICHE.indexOf(String(a.Bereich)) > -1 ? String(a.Bereich) : 'erholung' };
+      return { ID: String(a.ID), Name: String(a.Name), Bereich: v6Bereich_(a.Bereich) };
     }),
     checkouts: readTable_('Checkout').map(function (r) {
       return { Datum: v6Datum_(r.Datum), Stimmung: Number(r.Stimmung) || 0, Energie: Number(r.Energie) || 0, ZeitMit: v6Liste_(r.ZeitMit), Gut: String(r.Gut || ''), Geaergert: String(r.Geaergert || '') };
     }).filter(function (r) { return r.Datum >= seit; }),
     bewertungen: readTable_('Bewertungen').map(function (r) {
-      return { Datum: v6Datum_(r.Datum), A: String(r.Aktivitaet), B: String(r.Bereich), F: r.Freude === '' ? null : Number(r.Freude), E: r.Energie === '' ? null : Number(r.Energie), Q: String(r.Quelle || 'checkout') };
+      return { Datum: v6Datum_(r.Datum), A: String(r.Aktivitaet), B: v6Bereich_(r.Bereich), F: r.Freude === '' ? null : Number(r.Freude), E: r.Energie === '' ? null : Number(r.Energie), Q: String(r.Quelle || 'checkout') };
     }).filter(function (r) { return r.Datum >= seit90; }),
-    lebensrad: readTable_('Lebensrad').map(function (r) { return { Monat: String(r.Monat).replace(/^'/, ''), Bereich: String(r.Bereich), Wert: Number(r.Wert) || 0 }; }),
+    lebensrad: v6LebensradLesen_(),
     aufgaben: j.aufgaben.filter(function (a) { return !a.Erledigt; }).map(function (a) { return { ID: a.ID, Titel: a.Titel, Faellig: a.Faellig }; }),
     einkauf: v.items.filter(function (i) { return !i.ImWagen; }).map(function (i) { return { ID: i.ID, Artikel: i.Artikel }; }),
     zutaten: v.rezepte.map(function (r) { return { Rezept: r.Titel, Zutaten: r.Zutaten }; }),
     personen: h.personen.map(function (p) { return { Name: p.Name, Beziehung: p.Beziehung }; }),
     bucket: (c.wuensche || []).map(function (b) { return { ID: String(b.ID), Titel: String(b.Titel || '') }; }),
     eingang: readTable_('Eingang').slice(-30).map(v6EingangOut_),
+    spotify: String(setting_('SPOTIFY', '')),
     termine: v6Termine_()
   };
 }
@@ -2457,9 +2460,14 @@ function v6Boot() {
 function v6Termine_() {
   try {
     const cal = CalendarApp.getDefaultCalendar(), out = [];
-    const start = v6Tagesbeginn_(); const ende = new Date(start.getTime() + 2 * 864e5);
-    cal.getEvents(new Date(), ende).slice(0, 12).forEach(function (e) {
-      out.push({ Titel: e.getTitle(), Start: e.getStartTime().toISOString(), Ganztag: e.isAllDayEvent() });
+    const start = v6Tagesbeginn_(); const ende = new Date(start.getTime() + 8 * 864e5);
+    cal.getEvents(start, ende).slice(0, 60).forEach(function (e) {
+      if (!e.isAllDayEvent() && e.getEndTime() < new Date()) return;
+      // „Frei“ = im Kalender als verfügbar eingetragen (Erinnerungen wie „Zähneputzen + Magnesium“)
+      let frei = false, von = '';
+      try { frei = String(e.getTransparency()) === 'TRANSPARENT'; } catch (x) {}
+      try { von = e.isOwnedByMe() ? '' : (e.getCreators() || []).join(','); } catch (x) {}
+      out.push({ Titel: e.getTitle(), Start: e.getStartTime().toISOString(), Ganztag: e.isAllDayEvent(), Frei: frei, Von: von });
     });
     return out;
   } catch (e) { return { fehler: 'Kalender nicht freigegeben – einmal v6Einrichten() im Editor ausführen.' }; }
@@ -2516,11 +2524,22 @@ function v6Checkout(p) {
     deleteWhere_('Bewertungen', function (x) { return v6Datum_(x.Datum) === d && String(x.Quelle || 'checkout') === 'checkout'; });
     Object.keys(p.r || {}).forEach(function (name) {
       const r = p.r[name] || {}; const nm = text_(name, 80); if (!nm) return;
-      if (!akt[nm]) { appendRow_('Aktivitaeten', { ID: newId_('ak'), Name: nm, Bereich: V6_BEREICHE.indexOf(r.b) > -1 ? r.b : 'erholung', Reihenfolge: 999, Aktiv: true }); akt[nm] = r.b || 'erholung'; }
+      if (!akt[nm]) { appendRow_('Aktivitaeten', { ID: newId_('ak'), Name: nm, Bereich: v6Bereich_(r.b), Reihenfolge: 999, Aktiv: true }); akt[nm] = r.b || 'erholung'; }
       appendRow_('Bewertungen', { ID: newId_('bw'), Datum: "'" + d, Aktivitaet: nm, Bereich: akt[nm], Freude: r.f === 1 || r.f === -1 ? r.f : '', Energie: r.e === 1 || r.e === -1 ? r.e : '', Quelle: 'checkout', Erstellt: new Date() });
     });
     return true;
   });
+}
+
+/** Lebensrad je Monat und Bereich; alte Werte „freunde“ und „familie“ eines Monats werden gemittelt. */
+function v6LebensradLesen_() {
+  const acc = {};
+  readTable_('Lebensrad').forEach(function (r) {
+    const m = String(r.Monat).replace(/^'/, ''), b = String(r.Bereich) === 'freunde' ? 'familie' : String(r.Bereich), w = Number(r.Wert) || 0;
+    if (!w || V6_BEREICHE.indexOf(b) < 0) return;
+    const k = m + '|' + b; (acc[k] = acc[k] || { Monat: m, Bereich: b, s: 0, n: 0 }); acc[k].s += w; acc[k].n++;
+  });
+  return Object.keys(acc).map(function (k) { const a = acc[k]; return { Monat: a.Monat, Bereich: a.Bereich, Wert: Math.round(a.s / a.n) }; });
 }
 
 function v6Lebensrad(monat, werte) {
@@ -2538,7 +2557,7 @@ function v6Lebensrad(monat, werte) {
 function v6AktivitaetAdd(name, bereich) {
   return withLock_(function () {
     const n = text_(name, 80); if (!n) throw new Error('Bitte einen Namen eingeben.');
-    const b = V6_BEREICHE.indexOf(bereich) > -1 ? bereich : 'erholung';
+    const b = v6Bereich_(bereich);
     const hit = updateWhere_('Aktivitaeten', function (x) { return String(x.Name).toLowerCase() === n.toLowerCase(); }, { Aktiv: true, Bereich: b });
     if (!hit) appendRow_('Aktivitaeten', { ID: newId_('ak'), Name: n, Bereich: b, Reihenfolge: nextOrder_(readTable_('Aktivitaeten')), Aktiv: true });
     return true;
@@ -2575,7 +2594,7 @@ function v6Ablegen(items) {
           ref = 'Kalender:' + ev.getId();
         } else if (typ === 'geschafft') {
           ref = 'Bewertungen:' + newId_('bw');
-          appendRow_('Bewertungen', { ID: ref.split(':')[1], Datum: "'" + heute, Aktivitaet: text_(it.ziel, 80), Bereich: V6_BEREICHE.indexOf(it.bereich) > -1 ? it.bereich : 'erholung', Freude: '', Energie: '', Quelle: 'kopf', Erstellt: new Date() });
+          appendRow_('Bewertungen', { ID: ref.split(':')[1], Datum: "'" + heute, Aktivitaet: text_(it.ziel, 80), Bereich: v6Bereich_(it.bereich), Freude: '', Energie: '', Quelle: 'kopf', Erstellt: new Date() });
           if (it.person) notiz = 'mit ' + text_(it.person, 60);
         } else if (typ === 'idee') {
           ref = 'Bucket_List:' + newId_('bl');
@@ -2625,7 +2644,7 @@ function v6Training() {
       }); }
     out.stand = out.letztes;
   } catch (err) { out.fehler = 'Training-Sheet nicht lesbar: ' + err.message; }
-  cache.put('v6training', JSON.stringify(out), 1800);
+  cache.put('v6training', JSON.stringify(out), 21600); // 6 Stunden – neue Daten kommen ohnehin nur monatlich
   return out;
 }
 
@@ -2652,12 +2671,150 @@ function v6News() {
   return out;
 }
 
+/* ---------- Finanzen (eigenes Sheet „MINERVA Finanzen“, ID in Einstellungen › FINANZ_SHEET_ID) ---------- */
+const V6_KONTEN = ['Depot', 'AVD', 'Tagesgeld', 'Giro', 'VWL'];
+function v6FinanzSS_() {
+  const id = String(setting_('FINANZ_SHEET_ID', ''));
+  if (!id) throw new Error('Finanzen-Sheet fehlt: in „Einstellungen“ die Zeile FINANZ_SHEET_ID ergänzen.');
+  return SpreadsheetApp.openById(id);
+}
+function v6FinanzTab_(ss, name, kopf) {
+  let sh = ss.getSheetByName(name);
+  if (!sh) { sh = ss.insertSheet(name); sh.getRange(1, 1, 1, kopf.length).setValues([kopf]).setFontWeight('bold'); sh.setFrozenRows(1); }
+  return sh;
+}
+function v6Monat_(v) {
+  if (v instanceof Date) return Utilities.formatDate(v, v6Tz_(), 'yyyy-MM');
+  const s = String(v == null ? '' : v).replace(/^'/, '').trim();
+  const m = s.match(/^(\d{4})-(\d{1,2})/); if (m) return m[1] + '-' + ('0' + m[2]).slice(-2);
+  const m2 = s.match(/^(\d{1,2})[./](\d{4})$/); if (m2) return m2[2] + '-' + ('0' + m2[1]).slice(-2);
+  return '';
+}
+/** Kontostände je Monat und Planwerte. Liest nur. */
+function v6Finanzen() {
+  let ss;
+  try { ss = v6FinanzSS_(); } catch (e) { return { fehler: e.message, konten: [], plan: {} }; }
+  const kt = v6FinanzTab_(ss, 'Kontostaende', ['Monat'].concat(V6_KONTEN, ['Notiz', 'Erfasst']));
+  const kv = kt.getDataRange().getValues(), kh = kv[0].map(String);
+  const konten = kv.slice(1).map(function (r) {
+    const o = { Monat: v6Monat_(r[kh.indexOf('Monat')]), Notiz: String(r[kh.indexOf('Notiz')] || '') };
+    V6_KONTEN.forEach(function (k) { const i = kh.indexOf(k); o[k] = i > -1 ? v6Zahl_(r[i]) : null; });
+    return o;
+  }).filter(function (o) { return o.Monat; }).sort(function (a, b) { return a.Monat < b.Monat ? -1 : 1; });
+  const plan = {};
+  const pt = ss.getSheetByName('Plan');
+  if (pt && pt.getLastRow() > 1) pt.getDataRange().getValues().slice(1).forEach(function (r) {
+    const k = String(r[0] || '').trim(); if (!k) return;
+    plan[k] = (r[1] instanceof Date) ? Utilities.formatDate(r[1], v6Tz_(), 'yyyy-MM-dd') : (typeof r[1] === 'number' ? r[1] : String(r[1]).replace(/^'/, ''));
+  });
+  return { konten: konten, plan: plan, url: ss.getUrl(), fehler: '' };
+}
+/** Trägt die Kontostände eines Monats ein. Gibt es den Monat schon, wird nur diese Zeile aktualisiert. */
+function v6FinanzMonat(monat, werte) {
+  return withLock_(function () {
+    const m = v6Monat_(monat); if (!m) throw new Error('Monat bitte als JJJJ-MM.');
+    const ss = v6FinanzSS_(), sh = v6FinanzTab_(ss, 'Kontostaende', ['Monat'].concat(V6_KONTEN, ['Notiz', 'Erfasst']));
+    let h0 = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
+    V6_KONTEN.forEach(function (k) { if (h0.indexOf(k) < 0) { sh.getRange(1, h0.length + 1).setValue(k).setFontWeight('bold'); h0.push(k); } });
+    const v = sh.getDataRange().getValues(), h = v[0].map(String);
+    const row = h.map(function (k) {
+      if (k === 'Monat') return "'" + m;
+      if (k === 'Erfasst') return new Date();
+      if (k === 'Notiz') return text_((werte || {}).Notiz, 500);
+      if (V6_KONTEN.indexOf(k) > -1) { const z = v6Zahl_((werte || {})[k]); return z == null ? '' : Math.round(z * 100) / 100; }
+      return '';
+    });
+    let at = -1;
+    for (let i = 1; i < v.length; i++) if (v6Monat_(v[i][h.indexOf('Monat')]) === m) { at = i + 1; break; }
+    if (at > 0) sh.getRange(at, 1, 1, row.length).setValues([row]); else sh.appendRow(row);
+    return v6Finanzen();
+  });
+}
+/** Einzelne Einstellungen aus MINERVA 6 (nur freigegebene Schlüssel). */
+function v6Einstellung(key, wert) {
+  return withLock_(function () {
+    const ok = { SPOTIFY: 'MINERVA 6: Schlaf-Playlist im Check-out' };
+    if (!ok[key]) throw new Error('Diese Einstellung lässt sich hier nicht ändern.');
+    const w = text_(wert, 300);
+    if (key === 'SPOTIFY' && w && !/^https:\/\/open\.spotify\.com\//.test(w)) throw new Error('Bitte einen Link von open.spotify.com einfügen.');
+    setSetting_(key, w, ok[key]);
+    return w;
+  });
+}
+
+/* ---------- Kochbuch (Google Slides) → Rezepte ---------- */
+/** Liest das Kochbuch (Folien mit Kopfzeile „KATEGORIE · TAG“, Tabelle PORTIONEN/VORBEREITEN/KOCHEN, Zutaten-Tabellen,
+    nummerierte Schritte, TIPP, PRO PORTION) und legt Rezepte an, die es im Blatt „Rezepte“ noch nicht gibt.
+    Bestehende Rezepte bleiben unverändert. */
+const V6_KOCHBUCH = '1_XwLViBb16L7gjuB7CUtcBxMpp1ufAg_fHLExT-VtC0';
+const V6_REZEPT_KAT = { VORSPEISEN: 'Vorspeise', SUPPEN: 'Suppe', SALATE: 'Salat', HAUPTGERICHTE: 'Hauptgericht', DESSERTS: 'Dessert', DRINKS: 'Drink' };
+function v6KochbuchLesen_() {
+  const pres = SlidesApp.openById(String(setting_('KOCHBUCH_ID', V6_KOCHBUCH)));
+  const T = SlidesApp.PageElementType, out = [];
+  const flat = function (els) { let a = []; els.forEach(function (e) { const t = e.getPageElementType();
+    if (t === T.GROUP) a = a.concat(flat(e.asGroup().getChildren()));
+    else if (t === T.SHAPE) { let s = ''; try { s = e.asShape().getText().asString(); } catch (x) {} a.push({ y: e.getTop(), x: e.getLeft(), k: 'S', v: s }); }
+    else if (t === T.TABLE) { const tb = e.asTable(), rows = [];
+      for (let r = 0; r < tb.getNumRows(); r++) { const row = []; for (let c = 0; c < tb.getNumColumns(); c++) { let v = ''; try { v = tb.getCell(r, c).getText().asString().trim(); } catch (x) {} row.push(v); } rows.push(row); }
+      a.push({ y: e.getTop(), x: e.getLeft(), k: 'T', v: rows }); } }); return a; };
+  const isUp = function (v) { return v === v.toUpperCase() && /[A-ZÄÖÜ]/.test(v); };
+  const cap = function (v) { return v.toLowerCase().replace(/(^|[\s&/-])([a-zäöüß])/g, function (m, a, b) { return a + b.toUpperCase(); }); };
+  const col = function (a, b) { return Math.round(a.x / 8) - Math.round(b.x / 8) || a.y - b.y; };
+  pres.getSlides().forEach(function (sl) {
+    const its = flat(sl.getPageElements()), texts = its.filter(function (i) { return i.k === 'S'; }), tables = its.filter(function (i) { return i.k === 'T'; });
+    if (!tables.length) return;
+    const meta = tables.filter(function (t) { return t.v[0] && t.v[0][0] === 'PORTIONEN'; })[0];
+    const kopf = (texts.filter(function (t) { const v = t.v.trim(); return v.indexOf('·') > -1 && isUp(v); })[0] || { v: '' }).v.trim();
+    const tt = texts.slice().sort(function (a, b) { return a.y - b.y; }).filter(function (t) { const v = t.v.trim(); return v && !isUp(v) && !/^(ZUTATEN|ZUBEREITUNG|TIPP|PRO PORTION)/.test(v); })[0];
+    if (!tt || !meta) return;
+    const tl = tt.v.trim().split('\n');
+    let titel = tl[0].trim().replace(/- /g, '-'), unter = tl.slice(1).map(function (x) { return x.trim(); }).join(' ').trim();
+    if (/-$/.test(titel)) { const w = unter.split(' '); titel += w.shift(); unter = w.join(' '); }
+    if (titel === 'Rezeptname') return;
+    const zt = [];
+    tables.filter(function (t) { return t !== meta; }).sort(col).forEach(function (t) { t.v.forEach(function (r) {
+      if (r.length === 1 || !r.slice(1).join('')) zt.push((isUp(r[0]) ? cap(r[0]) : r[0]) + ':');
+      else zt.push(((r[0] && r[0] !== '–' && r[0] !== '-') ? r[0] + ' ' : '') + r[1]); }); });
+    let tipp = '', naehr = '', quelle = '';
+    const steps = [];
+    texts.slice().sort(col).forEach(function (t) { const v = t.v.trim();
+      if (/^TIPP/.test(v)) tipp = v.slice(4).trim();
+      else if (/^PRO PORTION/.test(v)) { const l = v.split('\n'); naehr = l[0].replace(/^PRO PORTION\s*/, '').trim(); quelle = l.slice(1).join(' ').trim(); }
+      else if (/(^|\n)\d+\./.test(v)) steps.push(v); });
+    const zub = steps.join('\n').split('\n').map(function (l) { const x = l.trim(); return (isUp(x) && x.length > 2) ? cap(x) + ':' : l; }).join('\n');
+    const h = meta.v[0], v = meta.v[1] || [], g = function (k) { const i = h.indexOf(k); return i > -1 ? String(v[i] || '') : ''; };
+    const n = function (s) { const m = s.match(/\d+/); return m ? Number(m[0]) : 0; };
+    let koch = n(g('KOCHEN')); if (/std/i.test(g('KOCHEN'))) koch *= 60;
+    const kt = kopf ? kopf.split('·').map(function (x) { return x.trim(); }) : [];
+    out.push({ titel: titel, untertitel: unter, kategorie: V6_REZEPT_KAT[kt[0]] || (kt[0] ? cap(kt[0]) : ''), tags: kt.slice(1).map(cap),
+      portionen: n(g('PORTIONEN')), vorbereitung: n(g('VORBEREITEN')), kochzeit: koch, zutaten: zt.join('\n'), zubereitung: zub,
+      notizen: [tipp ? 'Tipp: ' + tipp : '', quelle, 'Aus dem Kochbuch'].filter(String).join('\n'), naehrwerte: naehr });
+  });
+  return out;
+}
+/** Neue Rezepte aus dem Kochbuch übernehmen. nurZaehlen = true: nur sagen, wie viele neu wären. */
+function v6KochbuchAbgleich(nurZaehlen) {
+  const norm = function (t) { return String(t || '').toLowerCase().replace(/[\s-]+/g, ''); };
+  const da = {}; readTable_('Rezepte').forEach(function (r) { da[norm(r.Titel)] = 1; });
+  const neu = v6KochbuchLesen_().filter(function (r) { return !da[norm(r.titel)]; });
+  if (nurZaehlen) return { neu: neu.map(function (r) { return r.titel; }) };
+  return withLock_(function () {
+    neu.forEach(function (r) {
+      appendRow_('Rezepte', { ID: newId_('rz'), Titel: text_(r.titel, 200), Untertitel: text_(r.untertitel, 200), Kategorie: text_(r.kategorie, 60), Tags: r.tags.join(', '),
+        Portionen: r.portionen, Vorbereitung: r.vorbereitung, Kochzeit: r.kochzeit, Dauer: r.vorbereitung + r.kochzeit,
+        Zutaten: text_(r.zutaten, 5000), Zubereitung: text_(r.zubereitung, 20000), Notizen: text_(r.notizen, 5000), Naehrwerte: text_(r.naehrwerte, 300), Foto: '', Vorrat: '', Erstellt: new Date() });
+    });
+    return { neu: neu.map(function (r) { return r.titel; }), vesta: vestaData_() };
+  });
+}
+
 /* ---------- Einmalig im Editor ausführen ---------- */
 /** Fragt die neuen Berechtigungen ab (Kalender, Training-Sheet, Nachrichten). */
 function v6Einrichten() {
   setup();
   CalendarApp.getDefaultCalendar().getName();
   try { SpreadsheetApp.openById(setting_('TRAINING_SHEET_ID', V6_TRAINING_SHEET)).getName(); } catch (e) { console.warn(e.message); }
+  try { SlidesApp.openById(String(setting_('KOCHBUCH_ID', V6_KOCHBUCH))).getName(); } catch (e) { console.warn(e.message); }
   console.log('MINERVA 6 ist eingerichtet.');
   return 'ok';
 }
