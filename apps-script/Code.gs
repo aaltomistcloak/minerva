@@ -1117,7 +1117,7 @@ function clioKatDelete(id) {
    Blatt „Bucket_List“. Status: offen, erfuellt, entfernt (die Zeile bleibt im Blatt). */
 
 const BUCKET_KATEGORIEN = ['Reisen & Orte', 'Erlebnisse & Abenteuer', 'Lernen & Können', 'Persönliches & Kreatives', 'Sonstiges'];
-const BUCKET_HORIZONTE = ['Bald', 'In ein paar Jahren', 'Irgendwann'];
+const BUCKET_HORIZONTE = ['Jahresziel', 'Bald', 'In ein paar Jahren', 'Irgendwann'];
 
 function bucketData_() {
   return readTable_('Bucket_List').filter(function (w) { return w.Titel && String(w.Status || 'offen') !== 'entfernt'; }).map(function (w) {
@@ -2729,12 +2729,79 @@ function v6Einstellung(key, wert) {
   });
 }
 
+/* ---------- Kochbuch (Google Slides) → Rezepte ---------- */
+/** Liest das Kochbuch (Folien mit Kopfzeile „KATEGORIE · TAG“, Tabelle PORTIONEN/VORBEREITEN/KOCHEN, Zutaten-Tabellen,
+    nummerierte Schritte, TIPP, PRO PORTION) und legt Rezepte an, die es im Blatt „Rezepte“ noch nicht gibt.
+    Bestehende Rezepte bleiben unverändert. */
+const V6_KOCHBUCH = '1_XwLViBb16L7gjuB7CUtcBxMpp1ufAg_fHLExT-VtC0';
+const V6_REZEPT_KAT = { VORSPEISEN: 'Vorspeise', SUPPEN: 'Suppe', SALATE: 'Salat', HAUPTGERICHTE: 'Hauptgericht', DESSERTS: 'Dessert', DRINKS: 'Drink' };
+function v6KochbuchLesen_() {
+  const pres = SlidesApp.openById(String(setting_('KOCHBUCH_ID', V6_KOCHBUCH)));
+  const T = SlidesApp.PageElementType, out = [];
+  const flat = function (els) { let a = []; els.forEach(function (e) { const t = e.getPageElementType();
+    if (t === T.GROUP) a = a.concat(flat(e.asGroup().getChildren()));
+    else if (t === T.SHAPE) { let s = ''; try { s = e.asShape().getText().asString(); } catch (x) {} a.push({ y: e.getTop(), x: e.getLeft(), k: 'S', v: s }); }
+    else if (t === T.TABLE) { const tb = e.asTable(), rows = [];
+      for (let r = 0; r < tb.getNumRows(); r++) { const row = []; for (let c = 0; c < tb.getNumColumns(); c++) { let v = ''; try { v = tb.getCell(r, c).getText().asString().trim(); } catch (x) {} row.push(v); } rows.push(row); }
+      a.push({ y: e.getTop(), x: e.getLeft(), k: 'T', v: rows }); } }); return a; };
+  const isUp = function (v) { return v === v.toUpperCase() && /[A-ZÄÖÜ]/.test(v); };
+  const cap = function (v) { return v.toLowerCase().replace(/(^|[\s&/-])([a-zäöüß])/g, function (m, a, b) { return a + b.toUpperCase(); }); };
+  const col = function (a, b) { return Math.round(a.x / 8) - Math.round(b.x / 8) || a.y - b.y; };
+  pres.getSlides().forEach(function (sl) {
+    const its = flat(sl.getPageElements()), texts = its.filter(function (i) { return i.k === 'S'; }), tables = its.filter(function (i) { return i.k === 'T'; });
+    if (!tables.length) return;
+    const meta = tables.filter(function (t) { return t.v[0] && t.v[0][0] === 'PORTIONEN'; })[0];
+    const kopf = (texts.filter(function (t) { const v = t.v.trim(); return v.indexOf('·') > -1 && isUp(v); })[0] || { v: '' }).v.trim();
+    const tt = texts.slice().sort(function (a, b) { return a.y - b.y; }).filter(function (t) { const v = t.v.trim(); return v && !isUp(v) && !/^(ZUTATEN|ZUBEREITUNG|TIPP|PRO PORTION)/.test(v); })[0];
+    if (!tt || !meta) return;
+    const tl = tt.v.trim().split('\n');
+    let titel = tl[0].trim().replace(/- /g, '-'), unter = tl.slice(1).map(function (x) { return x.trim(); }).join(' ').trim();
+    if (/-$/.test(titel)) { const w = unter.split(' '); titel += w.shift(); unter = w.join(' '); }
+    if (titel === 'Rezeptname') return;
+    const zt = [];
+    tables.filter(function (t) { return t !== meta; }).sort(col).forEach(function (t) { t.v.forEach(function (r) {
+      if (r.length === 1 || !r.slice(1).join('')) zt.push((isUp(r[0]) ? cap(r[0]) : r[0]) + ':');
+      else zt.push(((r[0] && r[0] !== '–' && r[0] !== '-') ? r[0] + ' ' : '') + r[1]); }); });
+    let tipp = '', naehr = '', quelle = '';
+    const steps = [];
+    texts.slice().sort(col).forEach(function (t) { const v = t.v.trim();
+      if (/^TIPP/.test(v)) tipp = v.slice(4).trim();
+      else if (/^PRO PORTION/.test(v)) { const l = v.split('\n'); naehr = l[0].replace(/^PRO PORTION\s*/, '').trim(); quelle = l.slice(1).join(' ').trim(); }
+      else if (/(^|\n)\d+\./.test(v)) steps.push(v); });
+    const zub = steps.join('\n').split('\n').map(function (l) { const x = l.trim(); return (isUp(x) && x.length > 2) ? cap(x) + ':' : l; }).join('\n');
+    const h = meta.v[0], v = meta.v[1] || [], g = function (k) { const i = h.indexOf(k); return i > -1 ? String(v[i] || '') : ''; };
+    const n = function (s) { const m = s.match(/\d+/); return m ? Number(m[0]) : 0; };
+    let koch = n(g('KOCHEN')); if (/std/i.test(g('KOCHEN'))) koch *= 60;
+    const kt = kopf ? kopf.split('·').map(function (x) { return x.trim(); }) : [];
+    out.push({ titel: titel, untertitel: unter, kategorie: V6_REZEPT_KAT[kt[0]] || (kt[0] ? cap(kt[0]) : ''), tags: kt.slice(1).map(cap),
+      portionen: n(g('PORTIONEN')), vorbereitung: n(g('VORBEREITEN')), kochzeit: koch, zutaten: zt.join('\n'), zubereitung: zub,
+      notizen: [tipp ? 'Tipp: ' + tipp : '', quelle, 'Aus dem Kochbuch'].filter(String).join('\n'), naehrwerte: naehr });
+  });
+  return out;
+}
+/** Neue Rezepte aus dem Kochbuch übernehmen. nurZaehlen = true: nur sagen, wie viele neu wären. */
+function v6KochbuchAbgleich(nurZaehlen) {
+  const norm = function (t) { return String(t || '').toLowerCase().replace(/[\s-]+/g, ''); };
+  const da = {}; readTable_('Rezepte').forEach(function (r) { da[norm(r.Titel)] = 1; });
+  const neu = v6KochbuchLesen_().filter(function (r) { return !da[norm(r.titel)]; });
+  if (nurZaehlen) return { neu: neu.map(function (r) { return r.titel; }) };
+  return withLock_(function () {
+    neu.forEach(function (r) {
+      appendRow_('Rezepte', { ID: newId_('rz'), Titel: text_(r.titel, 200), Untertitel: text_(r.untertitel, 200), Kategorie: text_(r.kategorie, 60), Tags: r.tags.join(', '),
+        Portionen: r.portionen, Vorbereitung: r.vorbereitung, Kochzeit: r.kochzeit, Dauer: r.vorbereitung + r.kochzeit,
+        Zutaten: text_(r.zutaten, 5000), Zubereitung: text_(r.zubereitung, 20000), Notizen: text_(r.notizen, 5000), Naehrwerte: text_(r.naehrwerte, 300), Foto: '', Vorrat: '', Erstellt: new Date() });
+    });
+    return { neu: neu.map(function (r) { return r.titel; }), vesta: vestaData_() };
+  });
+}
+
 /* ---------- Einmalig im Editor ausführen ---------- */
 /** Fragt die neuen Berechtigungen ab (Kalender, Training-Sheet, Nachrichten). */
 function v6Einrichten() {
   setup();
   CalendarApp.getDefaultCalendar().getName();
   try { SpreadsheetApp.openById(setting_('TRAINING_SHEET_ID', V6_TRAINING_SHEET)).getName(); } catch (e) { console.warn(e.message); }
+  try { SlidesApp.openById(String(setting_('KOCHBUCH_ID', V6_KOCHBUCH))).getName(); } catch (e) { console.warn(e.message); }
   console.log('MINERVA 6 ist eingerichtet.');
   return 'ok';
 }

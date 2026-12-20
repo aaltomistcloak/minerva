@@ -67,7 +67,7 @@ V.finanzen=()=>{finLoad();const h=head('Finanzen',FIN&&FIN.url?'<a class="cta l"
  const goals=(z?[{t:eur(z.b)+' bis '+monName(z.m),soll:z.m,ist:zr}]:[]).concat(p.meilen.map(x=>({t:eur(x.b)+' mit '+x.alter,soll:ageMon(p,x.alter),ist:st.reach(x.b,true),real:1})));
  return h+'<div class="g">'+
   card('w8','','<div><div class="s">Depot + Altersvorsorge · Stand '+monName(st.last.Monat)+'</div><div class="heroBig" style="margin-top:6px">'+cnt(Math.round(st.inv))+' €</div></div><div class="chipr" style="justify-content:space-between;align-items:flex-end"><span class="s">'+(st.K.length>1?(st.diff>=0?eur(st.diff)+' über deinem Plan':eur(-st.diff)+' unter deinem Plan')+' seit '+monName(st.first.Monat):'Ab dem nächsten Monat siehst du hier, ob du im Plan liegst.')+'</span></div><div class="chipr fk">'+[['Depot',st.last.Depot],['Altersvorsorge',st.last.AVD],['VWL',st.last.VWL],['Giro',st.last.Giro],['Nettovermögen',st.netto]].filter(x=>x[1]!=null).map(x=>'<span><small>'+x[0]+'</small>'+eur(x[1])+'</span>').join('')+'</div>',null,'dk hero2 fh')+
-  card('w4 kpi','','<div class="lab">Notgroschen (Tagesgeld)</div><div class="num">'+cnt(Math.round(ng))+'<small>€</small></div><div class="sub2">'+(p.notgroschen?(ng>=p.notgroschen?'Ziel von '+eur(p.notgroschen)+' erreicht':'noch '+eur(p.notgroschen-ng)+' bis '+eur(p.notgroschen)):'')+'</div>')+
+  card('w4 kpi','','<div class="lab">Notgroschen (Tagesgeld)</div><div class="num">'+cnt(Math.round(ng))+'<small>€</small></div><div class="sub2">'+(p.notgroschen?(ng>=p.notgroschen?'Ziel von '+eur(p.notgroschen)+' erreicht':'noch '+eur(p.notgroschen-ng)+' bis '+eur(p.notgroschen)):'')+'</div><div class="sub2" style="margin-top:6px">'+(p.notgroschen?(ng>=p.notgroschen?'Monatsrest diesmal: ins Depot':'Monatsrest diesmal: zuerst ins Tagesgeld'):'')+'</div>')+
   card('w8','Verlauf und Hochrechnung',finChart(st))+
   card('w4','Deine Ziele','<ul class="ls">'+goals.map(g=>li(icb(g.ist&&g.ist<=g.soll?'check':'flag',g.ist&&g.ist<=g.soll?'#DFF3EA':'',g.ist&&g.ist<=g.soll?'#0E6B57':''),g.t,g.ist?'voraussichtlich '+monName(g.ist)+(g.ist===g.soll?', genau im Plan':g.ist<g.soll?', '+mGap(g.ist,g.soll)+' früher':', '+mGap(g.soll,g.ist)+' später'):'mit dem Plan nicht erreichbar','')).join('')+'</ul><div class="s" style="margin-top:8px;line-height:1.5">Meilensteine nach Alter rechnen in heutiger Kaufkraft. Grundlage: '+eur(rate)+' im Monat in Depot und Altersvorsorge.</div>')+
   form+planCard+
@@ -105,3 +105,189 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
 });
 document.addEventListener('input',e=>{const id=e.target.id||'';if(id.startsWith('mw_')&&MW){const k=id.slice(3);MW.v[k]=+e.target.value;$('mwv_'+k).textContent=MW.v[k];const l=$('mwl_'+k);l.textContent=WL[MW.v[k]]+l.textContent.slice(l.textContent.indexOf(' · '))}});
 delete OLD.finanzen;
+
+/* =========================================================
+   Daten der bisherigen Module (Packliste, Küche, Menschen, Chronik, Ziele, Zuhause, Freizeit)
+   kommen über getBootstrap, werden lokal gespeichert und nach jeder Änderung ersetzt.
+   ========================================================= */
+const LSO='minerva6.alt';
+let OD=null;try{OD=JSON.parse(localStorage.getItem(LSO)||'null')}catch(e){OD=null}
+let odBusy=false;
+const OD_ROUTES=['packliste','kueche','menschen','chronik','ziele','zuhause','freizeit'];
+function odLoad(force){if(odBusy||(!force&&OD&&OD._t&&Date.now()-OD._t<3e5))return;odBusy=true;
+ api('getBootstrap').then(d=>{OD=d;OD._t=Date.now();odSave();if(OD_ROUTES.includes(route))render(false)}).catch(e=>{if(!OD&&OD_ROUTES.includes(route))$('main').innerHTML=head('Laden','')+'<div class="g">'+card('w12','',empty(esc(e.message)))+'</div>'}).finally(()=>odBusy=false)}
+function odSave(){try{localStorage.setItem(LSO,JSON.stringify(OD))}catch(e){}}
+/** Ruft eine Server-Funktion auf und legt die zurückgegebenen Moduldaten ab. */
+function oc(fn,...args){return api(fn,...args).then(d=>{if(d&&OD){if(d.trips)OD.janus=d;else if(d.rezepte)OD.vesta=d;else if(d.personen)OD.harmonia=d;else if(d.entries)OD.clio=d;else if(d.watchlist)OD.apollo=d;else if(d.vesta)OD.vesta=d.vesta;odSave()}rerender();return d}).catch(e=>{toast(e.message);odLoad(true);throw e})}
+const odWait=t=>head(t,'')+'<div class="g">'+card('w12','',empty('Wird geladen …'))+'</div>';
+
+/* ---------- Formular-Fenster ---------- */
+let FM=null;
+function form(title,fields,onSave,extra){FM={fields,onSave};let el=$('fm');if(!el){el=document.createElement('div');el.id='fm';el.className='fm';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');document.body.appendChild(el)}
+ el.innerHTML='<div class="fmb"><div class="fmh"><b>'+esc(title)+'</b><button class="x" data-act="fm.x" aria-label="Schließen">'+ic('x',20)+'</button></div><div class="fmc">'+fields.map(f=>{const v=f.v==null?'':f.v;
+  if(f.t==='area')return '<label class="ff"><span>'+f.l+'</span><textarea id="ff_'+f.k+'">'+esc(v)+'</textarea></label>';
+  if(f.t==='sel')return '<label class="ff"><span>'+f.l+'</span><select id="ff_'+f.k+'">'+f.o.map(o=>{const [ov,ol]=Array.isArray(o)?o:[o,o];return '<option value="'+esc(ov)+'"'+(String(ov)===String(v)?' selected':'')+'>'+esc(ol)+'</option>'}).join('')+'</select></label>';
+  if(f.t==='multi')return '<div class="ff"><span>'+f.l+'</span><div class="chipr" id="ff_'+f.k+'">'+f.o.map(o=>{const [ov,ol]=Array.isArray(o)?o:[o,o];return '<button type="button" class="act" data-act="fm.chip" data-v="'+esc(ov)+'" aria-pressed="'+(v.includes(ov))+'">'+esc(ol)+'</button>'}).join('')+'</div></div>';
+  return '<label class="ff"><span>'+f.l+(f.h?'<small>'+f.h+'</small>':'')+'</span><input id="ff_'+f.k+'" type="'+(f.t||'text')+'" value="'+esc(v)+'" autocomplete="off"'+(f.ph?' placeholder="'+esc(f.ph)+'"':'')+'></label>'}).join('')+(extra||'')+'</div><div class="fmf">'+(FM.del?'':'')+'<span></span><button class="btn p" data-act="fm.ok" style="min-height:44px">Speichern</button></div></div>';
+ el.classList.add('on');setTimeout(()=>{const i=el.querySelector('input,textarea');i&&i.focus()},50)}
+function fmVals(){const o={};FM.fields.forEach(f=>{const el=$('ff_'+f.k);if(!el)return;o[f.k]=f.t==='multi'?[...el.querySelectorAll('[aria-pressed=true]')].map(b=>b.dataset.v):el.value.trim()});return o}
+function fmClose(){const el=$('fm');if(el)el.classList.remove('on');FM=null}
+
+/* ---------- Packliste ---------- */
+let packTrip=localStorage.getItem('minerva6.trip')||'';
+V.packliste=()=>{odLoad();if(!OD)return odWait('Packliste');const J=OD.janus;if(!J.trips.length)return head('Packliste','')+'<div class="g">'+card('w12','',empty('Noch keine Reisearten angelegt.'))+'</div>';
+ if(!J.trips.some(t=>t.ID===packTrip))packTrip=J.trips[0].ID;
+ const P=new Set(J.packed[packTrip]||[]),items=J.items.filter(i=>i.tags.includes(packTrip)),done=items.filter(i=>P.has(i.ID)).length;
+ return head('Packliste','<button class="cta l" data-act="p.add">'+ic('bag',18)+'Gegenstand</button>')+'<div class="g">'+
+  card('w12','','<div class="seg" role="group" aria-label="Reiseart">'+J.trips.map(t=>'<button data-act="p.trip" data-id="'+esc(t.ID)+'" aria-pressed="'+(t.ID===packTrip)+'">'+esc(t.Name)+'</button>').join('')+'</div><div class="bar" style="margin:4px 0 8px"><i style="width:'+(items.length?done/items.length*100:0)+'%"></i></div><div class="chipr" style="justify-content:space-between;align-items:center"><span class="s">'+done+' von '+items.length+' eingepackt</span>'+(done?'<button class="btn" data-act="p.reset">Packliste zurücksetzen</button>':'')+'</div>')+
+  J.cats.map(c=>{const it=items.filter(i=>i.KategorieID===c.ID);if(!it.length)return '';const open=it.filter(i=>!P.has(i.ID)),dn=it.filter(i=>P.has(i.ID));
+   return card('w4',esc(c.Name)+' <span class="s" style="font-weight:400;margin-left:6px">'+dn.length+'/'+it.length+'</span>','<ul class="ls">'+open.concat(dn).map(i=>li(ck(P.has(i.ID),'p.tog','data-id="'+esc(i.ID)+'"',i.Name),i.Name,'','<button class="ed" data-act="p.edit" data-id="'+esc(i.ID)+'" aria-label="'+esc(i.Name)+' bearbeiten">'+ic('pen',16)+'</button>',P.has(i.ID)?'dn':'')).join('')+'</ul>')}).join('')+
+ '</div>'};
+function packForm(it){const J=OD.janus;form(it?'Gegenstand bearbeiten':'Neuer Gegenstand',[{k:'name',l:'Name',v:it?it.Name:''},{k:'kategorie',l:'Kategorie',t:'sel',o:J.cats.map(c=>[c.ID,c.Name]),v:it?it.KategorieID:(J.cats[0]||{}).ID},{k:'tags',l:'Für diese Reisen',t:'multi',o:J.trips.map(t=>[t.ID,t.Name]),v:it?it.tags:[packTrip]}],
+ v=>{if(!v.name)return toast('Bitte einen Namen eingeben.');const dup=!it&&J.items.find(x=>x.Name.toLowerCase()===v.name.toLowerCase());if(dup)toast('„'+dup.Name+'“ gibt es schon, trotzdem angelegt.');
+  return it?oc('packUpdateItem',it.ID,{name:v.name,kategorie:v.kategorie,tags:v.tags}):oc('packAddItem',{name:v.name,kategorie:v.kategorie,tags:v.tags})},
+ it?'<button class="btn" data-act="p.del" data-id="'+esc(it.ID)+'" style="margin-top:6px">Gegenstand löschen</button>':'')}
+
+/* ---------- Küche: Einkauf + Rezepte ---------- */
+let kTab=localStorage.getItem('minerva6.kueche')||'einkauf',kQ='',kKat='',kRz=null;
+V.kueche=()=>{odLoad();if(!OD)return odWait('Küche');const Vd=OD.vesta;
+ const tabs='<div class="seg sm" style="margin:0">'+[['einkauf','Einkauf'],['rezepte','Rezepte']].map(x=>'<button data-act="k.tab" data-t="'+x[0]+'" aria-pressed="'+(kTab===x[0])+'">'+x[1]+'</button>').join('')+'</div>';
+ if(kRz){const r=Vd.rezepte.find(x=>x.ID===kRz);if(r)return rezeptView(r,tabs)}
+ if(kTab==='einkauf'){const open=Vd.items.filter(i=>!i.ImWagen),cart=Vd.items.filter(i=>i.ImWagen),cats=Vd.cats.some(c=>c.ID==='sonstiges')?Vd.cats:Vd.cats.concat([{ID:'sonstiges',Name:'Sonstiges'}]);
+  const grp=cats.map(c=>{const it=open.filter(i=>(i.KategorieID||'sonstiges')===c.ID||(c.ID==='sonstiges'&&!Vd.cats.some(k=>k.ID===i.KategorieID)));return it.length?'<div class="sec">'+esc(c.Name)+'</div><ul class="ls">'+it.map(i=>li(ck(0,'k.tog','data-id="'+esc(i.ID)+'"',i.Artikel),i.Artikel,i.Quelle&&/^rz:/.test(i.Quelle)?(Vd.rezepte.find(r=>r.ID===i.Quelle.split(':')[1])||{}).Titel||'':'','<button class="ed" data-act="k.del" data-id="'+esc(i.ID)+'" aria-label="'+esc(i.Artikel)+' entfernen">'+ic('x',16)+'</button>')).join('')+'</ul>':''}).join('');
+  return head('Küche',tabs)+'<div class="g">'+card('w8','Einkaufsliste','<div class="stack" style="margin-bottom:6px"><input id="kneu" placeholder="Was fehlt?" aria-label="Neuer Artikel" style="flex:1;min-width:0"><select id="kkat" aria-label="Kategorie">'+cats.map(c=>'<option value="'+esc(c.ID)+'">'+esc(c.Name)+'</option>').join('')+'</select><button class="btn p" data-act="k.add" style="min-height:44px">Dazu</button></div>'+(grp||empty('Alles da. Die Liste ist leer.')))+
+   card('w4','Im Wagen'+(cart.length?' <span class="s" style="font-weight:400;margin-left:6px">'+cart.length+'</span>':''),cart.length?'<ul class="ls">'+cart.map(i=>li(ck(1,'k.tog','data-id="'+esc(i.ID)+'"',i.Artikel),i.Artikel,'','','dn')).join('')+'</ul><button class="btn p" data-act="k.fin" style="margin-top:12px;min-height:44px">Einkauf abschließen</button><div class="s" style="margin-top:8px">Entfernt alles im Wagen, Offenes bleibt.</div>':empty('Abhaken, was im Wagen liegt.'))+'</div>'}
+ const kats=[...new Set(Vd.rezepte.map(r=>r.Kategorie).filter(String))];const q=kQ.toLowerCase();
+ const list=Vd.rezepte.filter(r=>(!kKat||r.Kategorie===kKat)&&(!q||(r.Titel+' '+r.Untertitel+' '+r.Zutaten.join(' ')+' '+r.Tags.join(' ')).toLowerCase().includes(q))).sort((a,b)=>String(a.Titel).localeCompare(String(b.Titel),'de'));
+ return head('Küche',tabs+'<button class="cta l" data-act="k.sync">'+ic('book',18)+'Kochbuch abgleichen</button>')+'<div class="g">'+
+  card('w12','','<div class="stack"><input id="kq" value="'+esc(kQ)+'" placeholder="Suchen: Titel oder Zutat, z. B. Feta" aria-label="Rezepte suchen" style="flex:1;min-width:0"></div><div class="seg sm" style="margin:12px 0 0">'+['',...kats].map(k=>'<button data-act="k.kat" data-k="'+esc(k)+'" aria-pressed="'+(kKat===k)+'">'+(k||'Alle')+'</button>').join('')+'</div>')+
+  (list.length?list.map(r=>'<button class="c w4 rzc" data-act="k.open" data-id="'+esc(r.ID)+'"><span class="s">'+esc(r.Kategorie||'Rezept')+(r.Dauer?' · '+r.Dauer+' min':'')+'</span><b>'+esc(r.Titel)+'</b><span class="t">'+esc(r.Untertitel||'')+'</span>'+(r.Tags.length?'<span class="tgs">'+r.Tags.slice(0,3).map(t=>'<i>'+esc(t)+'</i>').join('')+'</span>':'')+'</button>').join(''):card('w12','',empty('Kein Rezept gefunden.')))+'</div>'};
+function rezeptView(r,tabs){const inList=new Set(OD.vesta.items.map(i=>i.Quelle));let n=0;
+ const zt=r.Zutaten.map((z,i)=>/:$/.test(z)?'<div class="sec">'+esc(z.slice(0,-1))+'</div>':'<li>'+ck(inList.has('rz:'+r.ID+':'+i),'k.zt','data-id="'+esc(r.ID)+'" data-i="'+i+'"',z+' auf die Einkaufsliste')+'<span class="t"><b style="font-weight:400">'+esc(z)+'</b></span></li>').join('');
+ const steps=r.Zubereitung.split('\n').filter(x=>x.trim()).map(l=>/:$/.test(l.trim())?'<div class="sec">'+esc(l.trim().slice(0,-1))+'</div>':'<p class="stp">'+esc(l.replace(/^\s*\d+[.)]\s*/,''))+'</p>').join('');
+ return head(esc(r.Titel),'<button class="cta l" data-act="k.back">'+ic('back',18)+'Alle Rezepte</button>')+'<div class="g">'+
+  card('w12','','<div class="s">'+[r.Kategorie,r.Portionen?r.Portionen+' Portionen':'',r.Vorbereitung?r.Vorbereitung+' min vorbereiten':'',r.Kochzeit?r.Kochzeit+' min kochen':''].filter(String).join(' · ')+'</div><div class="heroBig" style="font-size:26px;margin-top:6px">'+esc(r.Untertitel||r.Titel)+'</div>'+(r.Naehrwerte?'<div class="s" style="margin-top:8px">'+esc(r.Naehrwerte)+'</div>':''),null,'dk')+
+  card('w4','Zutaten','<ul class="ls">'+zt+'</ul><div class="stack" style="margin-top:12px"><button class="btn p" data-act="k.zall" data-id="'+esc(r.ID)+'" style="min-height:44px">Alle auf die Einkaufsliste</button></div><div class="s" style="margin-top:8px">Haken = steht auf der Einkaufsliste.</div>')+
+  card('w8','Zubereitung',steps||empty('Keine Zubereitung hinterlegt.'))+(r.Notizen?card('w12','Notizen','<div class="s" style="white-space:pre-line;line-height:1.6;font-size:15px">'+esc(r.Notizen)+'</div>'):'')+'</div>'}
+const zKat=z=>{const l=z.toLowerCase();return /milch|käse|joghurt|quark|sahne|butter|ei\b|eier|feta|mozzarella|paneer|hüttenkäse|crème|schmand/.test(l)?'kuehl':''};
+function zHead(r,i){for(let j=i-1;j>=0;j--){const z=String(r.Zutaten[j]).trim();if(/:$/.test(z))return z.slice(0,-1).toLowerCase()}return ''}
+function zAdd(r,idx){const Vd=OD.vesta,ok=Vd.cats.map(c=>c.ID);return idx.map(i=>{const h=zHead(r,i),hc=h&&Vd.cats.find(c=>{const n=String(c.Name).toLowerCase();return n===h||h.startsWith(n.split(' ')[0])||n.startsWith(h.split(' ')[0])}),g=zKat(r.Zutaten[i]);
+ return {artikel:r.Zutaten[i],kategorie:hc?hc.ID:ok.includes(g)?g:'sonstiges',quelle:'rz:'+r.ID+':'+i}})}
+
+/* ---------- Menschen ---------- */
+let mP=null;
+const nextDate=d=>{if(!d)return null;const m=d.match(/(\d{2})-(\d{2})$/);if(!m)return null;let x=new Date(TODAY.getFullYear(),+m[1]-1,+m[2]);if(x<TODAY)x=new Date(TODAY.getFullYear()+1,+m[1]-1,+m[2]);return x};
+const inDays=x=>Math.round((x-TODAY)/864e5);
+const dayTxt=n=>n===0?'heute':n===1?'morgen':'in '+n+' Tagen';
+function occ(){const H=OD.harmonia,out=[];H.personen.forEach(p=>{const x=nextDate(p.Geburtstag);if(x)out.push({p,t:'Geburtstag',x})});H.anlaesse.forEach(a=>{const x=nextDate(a.Datum);if(x)out.push({p:H.personen.find(p=>p.ID===a.PersonID),t:a.Titel,x,a})});return out.sort((a,b)=>a.x-b.x)}
+V.menschen=()=>{odLoad();if(!OD)return odWait('Menschen');const H=OD.harmonia;
+ if(mP){const p=H.personen.find(x=>x.ID===mP);if(p)return personView(p)}
+ const oc2=occ().filter(o=>inDays(o.x)<=60);
+ return head('Menschen','<button class="cta l" data-act="m.add">'+ic('users',18)+'Person</button>')+'<div class="g">'+
+  card('w4','Demnächst',oc2.length?'<ul class="ls">'+oc2.map(o=>li(icb(o.t==='Geburtstag'?'cake':'star'),(o.p?o.p.Name+': ':'')+o.t,o.x.getDate()+'. '+MO[o.x.getMonth()]+' · '+dayTxt(inDays(o.x)),'')).join('')+'</ul>':empty('In den nächsten 60 Tagen steht nichts an.'))+
+  card('w8','Alle '+H.personen.length,'<div class="pg">'+H.personen.map(p=>{const g=H.geschenke.filter(x=>x.PersonID===p.ID&&x.Typ==='idee'&&x.Status!=='verschenkt').length,x=nextDate(p.Geburtstag);return '<button class="pc" data-act="m.open" data-id="'+esc(p.ID)+'"><span class="av">'+esc(p.Name.slice(0,1))+'</span><span><b>'+esc(p.Name)+'</b><span class="s">'+esc([p.Beziehung,x?'Geburtstag '+dayTxt(inDays(x)):'',g?g+' Geschenkidee'+(g>1?'n':''):''].filter(String).join(' · '))+'</span></span></button>'}).join('')+'</div>')+'</div>'};
+function personView(p){const H=OD.harmonia,gs=H.geschenke.filter(x=>x.PersonID===p.ID),an=H.anlaesse.filter(a=>a.PersonID===p.ID);
+ const row=(k,v)=>v?'<div class="kv"><span>'+k+'</span><b>'+esc(v)+'</b></div>':'';
+ return head(esc(p.Name),'<button class="cta l" data-act="m.back">'+ic('back',18)+'Alle</button><button class="cta l" data-act="m.edit" data-id="'+esc(p.ID)+'">Bearbeiten</button>')+'<div class="g">'+
+  card('w4','Steckbrief',row('Beziehung',p.Beziehung)+row('Geburtstag',p.Geburtstag?(/^\d{4}/.test(p.Geburtstag)?pd(p.Geburtstag).toLocaleDateString('de-DE'):p.Geburtstag.slice(-2)+'.'+p.Geburtstag.slice(-5,-3)+'.'):'')+row('Adresse',p.Adresse)+row('Mag',p.Vorlieben)+row('Interessen',p.Interessen)+row('Notizen',p.Notizen)||empty('Noch nichts eingetragen.'))+
+  card('w4','<span style="display:flex;align-items:center;width:100%">Geschenkideen<button class="mo" data-act="g.add" data-id="'+esc(p.ID)+'" style="margin-left:auto">+ Idee</button></span>',gs.length?'<ul class="ls">'+gs.filter(g=>g.Typ==='idee').map(g=>li(ck(g.Status==='verschenkt','g.tog','data-id="'+esc(g.ID)+'"',g.Titel+' verschenkt'),g.Titel,[g.Preis,g.Status==='verschenkt'?'verschenkt':''].filter(String).join(' · '),g.Link?'<a class="ed" href="'+esc(g.Link)+'" target="_blank" rel="noopener" aria-label="Link öffnen">'+ic('arrow',16)+'</a>':'',g.Status==='verschenkt'?'dn':'')).join('')+gs.filter(g=>g.Typ==='nicht').map(g=>li(icb('x'),'Nicht: '+g.Titel,'','')).join('')+'</ul>':empty('Noch keine Ideen.'))+
+  card('w4','<span style="display:flex;align-items:center;width:100%">Anlässe<button class="mo" data-act="a.add" data-id="'+esc(p.ID)+'" style="margin-left:auto">+ Anlass</button></span>',an.length?'<ul class="ls">'+an.map(a=>{const x=nextDate(a.Datum);return li(icb('star'),a.Titel,x?x.getDate()+'. '+MO[x.getMonth()]+' · '+dayTxt(inDays(x)):a.Datum,'')}).join('')+'</ul>':empty('Keine Anlässe außer dem Geburtstag.'))+'</div>'}
+function personForm(p){form(p?'Person bearbeiten':'Neue Person',[{k:'name',l:'Name',v:p&&p.Name},{k:'beziehung',l:'Beziehung',v:p&&p.Beziehung,ph:'z. B. Freundin, Kollege'},{k:'geburtstag',l:'Geburtstag',h:'JJJJ-MM-TT oder --MM-TT',v:p&&p.Geburtstag,ph:'1990-05-17'},{k:'adresse',l:'Adresse',t:'area',v:p&&p.Adresse},{k:'vorlieben',l:'Mag',t:'area',v:p&&p.Vorlieben},{k:'interessen',l:'Interessen',t:'area',v:p&&p.Interessen},{k:'notizen',l:'Notizen',t:'area',v:p&&p.Notizen}],
+ v=>oc('personSave',Object.assign({id:p?p.ID:null},v)).then(d=>{if(!p&&d&&d.personen){const n=d.personen.find(x=>x.Name===v.name);if(n){mP=n.ID;render(false)}}}))}
+
+/* ---------- Ziele & Träume (Bucket List, Jahresziele) ---------- */
+const BK=['Reisen & Orte','Erlebnisse & Abenteuer','Lernen & Können','Persönliches & Kreatives','Sonstiges'],BH=['Jahresziel','Bald','In ein paar Jahren','Irgendwann'];
+const zYear=()=>TODAY.getMonth()>=10?TODAY.getFullYear()+1:TODAY.getFullYear();
+V.ziele=()=>{odLoad();if(!OD)return odWait('Ziele & Träume');const W=OD.clio.wuensche||[];const jz=W.filter(w=>w.Horizont==='Jahresziel'),bl=W.filter(w=>w.Horizont!=='Jahresziel'),erf=W.filter(w=>w.Status==='erfuellt');
+ const row=w=>li(ck(w.Status==='erfuellt','z.tog','data-id="'+esc(w.ID)+'"',w.Titel+' erledigt'),w.Titel,[w.Kategorie!=='Sonstiges'?w.Kategorie:'',w.Status==='erfuellt'&&w.Erfuellt?'erfüllt '+pd(w.Erfuellt).toLocaleDateString('de-DE'):''].filter(String).join(' · '),'<button class="ed" data-act="z.edit" data-id="'+esc(w.ID)+'" aria-label="'+esc(w.Titel)+' bearbeiten">'+ic('pen',16)+'</button>',w.Status==='erfuellt'?'dn':'');
+ const srt=a=>a.slice().sort((x,y)=>(x.Status==='erfuellt')-(y.Status==='erfuellt'));
+ return head('Ziele & Träume','<button class="cta l" data-act="z.add" data-h="Jahresziel">'+ic('flag',18)+'Ziel '+zYear()+'</button><button class="cta l" data-act="z.add" data-h="Irgendwann">Traum</button>')+'<div class="g">'+
+  card('w6','Ziele '+zYear()+' <span class="s" style="font-weight:400;margin-left:6px">'+jz.filter(w=>w.Status==='erfuellt').length+' von '+jz.length+'</span>',jz.length?'<ul class="ls">'+srt(jz).map(row).join('')+'</ul>':empty('Noch keine Ziele für '+zYear()+'. Zum Beispiel: Vorsorgevollmacht erstellen.'))+
+  card('w6','Bucket List',BH.slice(1).map(h=>{const a=bl.filter(w=>w.Horizont===h);return a.length?'<div class="sec">'+h+'</div><ul class="ls">'+srt(a).map(row).join('')+'</ul>':''}).join('')||empty('Noch keine Träume.'))+
+  (erf.length?card('w12','Schon geschafft · '+erf.length,'<div class="catg">'+erf.map(w=>'<span>'+ic('check',13)+' '+esc(w.Titel)+'</span>').join('')+'</div>'):'')+'</div>'};
+function zielForm(w,h){form(w?'Bearbeiten':(h==='Jahresziel'?'Neues Ziel '+zYear():'Neuer Traum'),[{k:'titel',l:'Was?',v:w&&w.Titel},{k:'horizont',l:'Wann?',t:'sel',o:BH.map(x=>[x,x==='Jahresziel'?'Ziel '+zYear():x]),v:w?w.Horizont:h},{k:'kategorie',l:'Bereich',t:'sel',o:BK,v:w?w.Kategorie:'Sonstiges'},{k:'notiz',l:'Notiz',t:'area',v:w&&w.Notiz}],
+ v=>oc('bucketSave',Object.assign({id:w?w.ID:null},v)),w?'<button class="btn" data-act="z.del" data-id="'+esc(w.ID)+'" style="margin-top:6px">Von der Liste nehmen</button>':'')}
+
+/* ---------- Chronik ---------- */
+let chY='';
+V.chronik=()=>{odLoad();if(!OD)return odWait('Chronik');const C=OD.clio,ys=[...new Set(C.entries.map(e=>String(e.Datum).slice(0,4)).filter(String))].sort().reverse();if(!chY||!ys.includes(chY))chY=ys[0]||'';
+ const kat=id=>(C.kategorien.find(k=>k.ID===id)||{}).Name||'';const es=C.entries.filter(e=>String(e.Datum).startsWith(chY));
+ const fd=d=>/^\d{4}-\d{2}-\d{2}$/.test(d)?pd(d).getDate()+'. '+MO[pd(d).getMonth()]:/^\d{4}-\d{2}$/.test(d)?MO[+d.slice(5)-1]:'';
+ return head('Chronik','<button class="cta l" data-act="c.add">'+ic('book',18)+'Eintrag</button>')+'<div class="g">'+
+  card('w12','','<div class="seg sm" style="margin:0">'+ys.map(y=>'<button data-act="c.y" data-y="'+y+'" aria-pressed="'+(y===chY)+'">'+y+'</button>').join('')+'</div>')+
+  (es.length?'<section class="c w12"><div class="chr">'+es.map(e=>'<div class="chi"><time>'+fd(e.Datum)+'</time><div><span class="s">'+esc(kat(e.Kategorie))+(e.Ort?' · '+esc(e.Ort):'')+'</span><b>'+esc(e.Titel)+'</b>'+(e.Beschreibung?'<p>'+esc(e.Beschreibung)+'</p>':'')+(e.Personen.length?'<span class="s">mit '+esc(e.Personen.join(', '))+'</span>':'')+(e.Fotos.length?'<span class="s">'+e.Fotos.length+' Foto'+(e.Fotos.length>1?'s':'')+'</span>':'')+'</div><button class="ed" data-act="c.edit" data-id="'+esc(e.ID)+'" aria-label="Bearbeiten">'+ic('pen',16)+'</button></div>').join('')+'</div></section>':card('w12','',empty('Noch keine Einträge. Erst ablegen, später ergänzen.')))+'</div>'};
+function chronikForm(e){const C=OD.clio;form(e?'Eintrag bearbeiten':'Neuer Eintrag',[{k:'titel',l:'Was war?',v:e&&e.Titel},{k:'datum',l:'Wann?',h:'JJJJ, JJJJ-MM oder JJJJ-MM-TT',v:e?e.Datum:TK},{k:'kategorie',l:'Art',t:'sel',o:C.kategorien.map(k=>[k.ID,k.Name]),v:e?e.Kategorie:(C.kategorien[0]||{}).ID},{k:'ort',l:'Ort',v:e&&e.Ort},{k:'beschreibung',l:'Beschreibung',t:'area',v:e&&e.Beschreibung}],
+ v=>oc('clioSave',Object.assign({id:e?e.ID:null,details:e?e.Details:{},datumBis:e?e.DatumBis:''},v)),e&&e.Fotos.length?'<div class="s">Fotos bearbeitest du vorerst in der bisherigen App.</div>':'')}
+
+/* ---------- Zuhause (Wohnideen, Pflegeguide) ---------- */
+V.zuhause=()=>{odLoad();if(!OD)return odWait('Zuhause');const Vd=OD.vesta,W=Vd.wohnideen,K=[...new Set(Vd.wissen.map(w=>w.Kategorie))];
+ const st={idee:'Idee',geplant:'Geplant',erledigt:'Erledigt'};
+ return head('Zuhause','<button class="cta l" data-act="w.add">'+ic('home',18)+'Wohnidee</button>')+'<div class="g">'+
+  ['idee','geplant','erledigt'].map(s=>{const a=W.filter(w=>w.Status===s);return card('w4',st[s]+' <span class="s" style="font-weight:400;margin-left:6px">'+a.length+'</span>',a.length?'<ul class="ls">'+a.map(w=>li(icb('home'),w.Titel,[w.Raum,w.Kosten].filter(String).join(' · '),'<button class="ed" data-act="w.edit" data-id="'+esc(w.ID)+'" aria-label="Bearbeiten">'+ic('pen',16)+'</button>',s==='erledigt'?'dn':'')).join('')+'</ul>':empty(s==='idee'?'Noch keine Ideen.':'Nichts.'))}).join('')+
+  card('w12','Pflegeguide',K.length?K.map(k=>'<div class="sec">'+esc(k)+'</div>'+Vd.wissen.filter(w=>w.Kategorie===k).map(w=>'<details class="pf"><summary>'+esc(w.Titel)+'</summary><div>'+esc(w.Inhalt)+'</div></details>').join('')).join(''):empty('Noch nichts im Pflegeguide.'))+'</div>'};
+function wohnForm(w){form(w?'Wohnidee bearbeiten':'Neue Wohnidee',[{k:'titel',l:'Idee',v:w&&w.Titel},{k:'raum',l:'Raum',v:w&&w.Raum},{k:'status',l:'Stand',t:'sel',o:[['idee','Idee'],['geplant','Geplant'],['erledigt','Erledigt']],v:w?w.Status:'idee'},{k:'kosten',l:'Kosten',v:w&&w.Kosten},{k:'link',l:'Link',v:w&&w.Link},{k:'notiz',l:'Notiz',t:'area',v:w&&w.Notiz}],v=>oc('wohnideeSave',Object.assign({id:w?w.ID:null},v)))}
+
+/* ---------- Freizeit (Watchlist, Spiele) ---------- */
+let fTab='watch';
+const SPL={spiele:'Spiele ich gerade',naechstes:'Als Nächstes',pausiert:'Pausiert',wunsch:'Wunschliste',sammlung:'Sammlung',durch:'Durchgespielt'};
+V.freizeit=()=>{odLoad();if(!OD)return odWait('Freizeit');const Ap=OD.apollo;
+ const tabs='<div class="seg sm" style="margin:0">'+[['watch','Watchlist'],['spiele','Spiele']].map(x=>'<button data-act="f.tab" data-t="'+x[0]+'" aria-pressed="'+(fTab===x[0])+'">'+x[1]+'</button>').join('')+'</div>';
+ if(fTab==='watch'){const ang=Ap.watchlist.filter(w=>w.Status==='angefangen'),off=Ap.watchlist.filter(w=>w.Status!=='angefangen');
+  const tile=w=>'<div class="wt">'+(w.Poster?'<img src="'+esc(w.Poster)+'" alt="" loading="lazy">':'<div class="np">'+ic(w.Art==='serie'?'play':'film',22)+'</div>')+'<div><b>'+esc(w.Titel)+'</b><span class="s">'+esc([w.Art==='serie'?'Serie':'Film',w.Jahr,w.Anbieter].filter(String).join(' · '))+'</span><div class="chipr" style="margin-top:8px">'+(w.Status==='angefangen'?'':'<button class="btn" data-act="f.ang" data-id="'+esc(w.ID)+'">Angefangen</button>')+'<button class="btn" data-act="f.ges" data-id="'+esc(w.ID)+'">Gesehen</button></div></div></div>';
+  return head('Freizeit',tabs)+'<div class="g">'+(ang.length?card('w12','Läuft gerade','<div class="wg">'+ang.map(tile).join('')+'</div>'):'')+card('w12','Watchlist · '+off.length,off.length?'<div class="wg">'+off.map(tile).join('')+'</div>':empty('Die Watchlist ist leer.'))+card('w12','',empty('Neue Filme und Serien suchst du vorerst in der bisherigen App, dort gibt es die Suche mit Postern.'))+'</div>'}
+ const ord=['spiele','naechstes','pausiert','wunsch','sammlung','durch'];
+ return head('Freizeit',tabs)+'<div class="g">'+ord.map(s=>{const a=Ap.spiele.filter(x=>x.Status===s);return a.length?card(s==='sammlung'||s==='durch'?'w6':'w6',SPL[s]+' <span class="s" style="font-weight:400;margin-left:6px">'+a.length+'</span>','<ul class="ls">'+a.slice(0,s==='sammlung'?40:999).map(x=>li(x.Cover?'<img class="cv" src="'+esc(x.Cover)+'" alt="" loading="lazy">':icb('game'),x.Titel,[x.Plattform,x.Spielzeit?x.Spielzeit+' h':''].filter(String).join(' · '),'<select class="ss" data-act2="f.sst" data-id="'+esc(x.ID)+'" aria-label="Status">'+ord.map(o=>'<option value="'+o+'"'+(o===s?' selected':'')+'>'+SPL[o]+'</option>').join('')+'</select>')).join('')+'</ul>'):''}).join('')+'</div>'};
+
+/* ---------- Klicks ---------- */
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id;
+ if(a==='fm.x')fmClose();
+ if(a==='fm.chip')b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');
+ if(a==='fm.ok'&&FM){const r=FM.onSave(fmVals());if(r&&r.then){b.disabled=true;b.textContent='Speichert …';r.then(()=>fmClose()).catch(()=>{b.disabled=false;b.textContent='Speichern'})}}
+ // Packliste
+ if(a==='p.trip'){packTrip=id;localStorage.setItem('minerva6.trip',id);render(false)}
+ if(a==='p.tog'){const J=OD.janus,P=J.packed[packTrip]||(J.packed[packTrip]=[]),i=P.indexOf(id);i<0?P.push(id):P.splice(i,1);odSave();render(false);oc('packSetStatus',packTrip,id,i<0?'gepackt':'')}
+ if(a==='p.reset'&&confirm('Alle Haken dieser Packliste entfernen? Die Gegenstände bleiben.')){OD.janus.packed[packTrip]=[];render(false);oc('packReset',packTrip)}
+ if(a==='p.add')packForm(null);
+ if(a==='p.edit')packForm(OD.janus.items.find(x=>x.ID===id));
+ if(a==='p.del'&&confirm('Diesen Gegenstand aus allen Packlisten löschen?')){fmClose();oc('packDeleteItem',id)}
+ // Küche
+ if(a==='k.tab'){kTab=b.dataset.t;kRz=null;localStorage.setItem('minerva6.kueche',kTab);render(false)}
+ if(a==='k.tog'){const it=OD.vesta.items.find(x=>x.ID===id);if(it)it.ImWagen=!it.ImWagen;render(false);oc('einkaufToggle',id)}
+ if(a==='k.del'){OD.vesta.items=OD.vesta.items.filter(x=>x.ID!==id);render(false);oc('einkaufDelete',id)}
+ if(a==='k.add'){const v=$('kneu').value.trim();if(!v){$('kneu').focus();return}const k=$('kkat').value;OD.vesta.items.push({ID:'neu'+Date.now(),Artikel:v,KategorieID:k,ImWagen:false,Quelle:''});render(false);oc('einkaufAdd',v,k).then(()=>{const i=$('kneu');i&&i.focus()})}
+ if(a==='k.fin'){OD.vesta.items=OD.vesta.items.filter(x=>!x.ImWagen);render(false);toast('Einkauf abgeschlossen');oc('einkaufFinish')}
+ if(a==='k.kat'){kKat=b.dataset.k;render(false)}
+ if(a==='k.open'){kRz=id;render(false);scrollTo(0,0)}
+ if(a==='k.back'){kRz=null;render(false)}
+ if(a==='k.zt'){const r=OD.vesta.rezepte.find(x=>x.ID===id),i=+b.dataset.i,q='rz:'+id+':'+i;if(OD.vesta.items.some(x=>x.Quelle===q))oc('einkaufRemoveQuelle',[q]);else oc('einkaufAddMany',zAdd(r,[i]))}
+ if(a==='k.zall'){const r=OD.vesta.rezepte.find(x=>x.ID===id),have=new Set(OD.vesta.items.map(x=>x.Quelle));const idx=r.Zutaten.map((z,i)=>i).filter(i=>!/:$/.test(r.Zutaten[i])&&!have.has('rz:'+id+':'+i)&&!/salz|pfeffer|wasser/i.test(r.Zutaten[i]));if(!idx.length)return toast('Steht schon alles auf der Liste.');oc('einkaufAddMany',zAdd(r,idx)).then(()=>toast(idx.length+' Zutaten auf der Einkaufsliste'))}
+ if(a==='k.sync'){b.disabled=true;api('v6KochbuchAbgleich',true).then(z=>{b.disabled=false;if(!z.neu.length)return toast('Alle Rezepte aus dem Kochbuch sind schon da.');if(confirm(z.neu.length+' neue Rezepte aus dem Kochbuch übernehmen?\n\n'+z.neu.slice(0,12).join('\n')+(z.neu.length>12?'\n…':'')))oc('v6KochbuchAbgleich',false).then(r=>toast(r.neu.length+' Rezepte übernommen'))}).catch(err=>{b.disabled=false;toast(err.message)})}
+ // Menschen
+ if(a==='m.open'){mP=id;render(false);scrollTo(0,0)}
+ if(a==='m.back'){mP=null;render(false)}
+ if(a==='m.add')personForm(null);
+ if(a==='m.edit')personForm(OD.harmonia.personen.find(x=>x.ID===id));
+ if(a==='g.add')form('Neue Geschenkidee',[{k:'titel',l:'Idee'},{k:'preis',l:'Preis',ph:'z. B. 30 €'},{k:'link',l:'Link'},{k:'typ',l:'Art',t:'sel',o:[['idee','Geschenkidee'],['nicht','Bitte nicht schenken']],v:'idee'},{k:'notiz',l:'Notiz',t:'area'}],v=>oc('geschenkSave',Object.assign({personId:id},v)));
+ if(a==='g.tog'){const g=OD.harmonia.geschenke.find(x=>x.ID===id);oc('geschenkStatus',id,g&&g.Status==='verschenkt'?'offen':'verschenkt')}
+ if(a==='a.add')form('Neuer Anlass',[{k:'titel',l:'Anlass',ph:'z. B. Hochzeitstag'},{k:'datum',l:'Datum',h:'JJJJ-MM-TT oder --MM-TT',ph:'--06-21'},{k:'vorlauf',l:'Erinnern … Tage vorher',v:'21',t:'number'}],v=>oc('anlassSave',Object.assign({personId:id,art:'Sonstiges'},v)));
+ // Ziele
+ if(a==='z.add')zielForm(null,b.dataset.h);
+ if(a==='z.edit')zielForm((OD.clio.wuensche||[]).find(x=>x.ID===id));
+ if(a==='z.tog'){const w=OD.clio.wuensche.find(x=>x.ID===id);const on=w.Status!=='erfuellt';w.Status=on?'erfuellt':'offen';w.Erfuellt=on?TK:'';render(false);if(on)toast('Geschafft: '+w.Titel);oc('bucketFulfill',id,on)}
+ if(a==='z.del'){fmClose();oc('bucketRemove',id)}
+ // Chronik
+ if(a==='c.y'){chY=b.dataset.y;render(false)}
+ if(a==='c.add')chronikForm(null);
+ if(a==='c.edit')chronikForm(OD.clio.entries.find(x=>x.ID===id));
+ // Zuhause
+ if(a==='w.add')wohnForm(null);
+ if(a==='w.edit')wohnForm(OD.vesta.wohnideen.find(x=>x.ID===id));
+ // Freizeit
+ if(a==='f.tab'){fTab=b.dataset.t;render(false)}
+ if(a==='f.ang')oc('watchStatus',id,'angefangen');
+ if(a==='f.ges'){const w=OD.apollo.watchlist.find(x=>x.ID===id);OD.apollo.watchlist=OD.apollo.watchlist.filter(x=>x.ID!==id);render(false);toast('„'+(w?w.Titel:'')+'“ gesehen');oc('watchRemove',id)}
+});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.act2==='f.sst')oc('spielStatus',t.dataset.id,t.value)});
+let kqT=null;document.addEventListener('input',e=>{if(e.target.id==='kq'){kQ=e.target.value;clearTimeout(kqT);kqT=setTimeout(()=>{const pos=e.target.selectionStart;render(false);const i=$('kq');if(i){i.focus();i.setSelectionRange(pos,pos)}},250)}});
+document.addEventListener('keydown',e=>{if(e.target.id==='kneu'&&e.key==='Enter')document.querySelector('[data-act="k.add"]').click();if(e.key==='Escape'&&FM)fmClose()});
+OD_ROUTES.forEach(r=>delete OLD[r]);
