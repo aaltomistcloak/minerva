@@ -366,6 +366,12 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
 .pm button[aria-pressed="true"]{border:0;color:#0A221D}
 .arh{display:grid;grid-template-columns:minmax(0,1fr) 81px 81px;gap:12px;font-size:12px;color:#A9C9BF;padding:4px 0}
 .arh span{text-align:center}
+/* Spaltenköpfe bleiben beim Scrollen stehen */
+.agrid .arh{position:sticky;top:-4vh;z-index:3;background:#0D2A24;margin:0 -8px;padding:8px 8px 6px;box-shadow:0 6px 10px -6px rgba(0,0,0,.45)}
+.agrid .arh span{font-weight:600;color:#CFE7DF}
+.with.cday{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -20px;padding:0 20px 2px}.cday::-webkit-scrollbar{display:none}
+.cday .act{display:inline-flex;align-items:center;gap:5px;flex:none}
+.cdok{display:inline-flex;width:15px;height:15px;border-radius:50%;background:rgba(191,232,218,.22);color:var(--mint);align-items:center;justify-content:center}
 .agrid .arh.b2{display:none}
 @media(min-width:1000px){.ov .st.wide{max-width:1000px}.agrid{display:grid;grid-template-columns:1fr 1fr;gap:0 40px}.agrid .arh.b2{display:grid}.agrid>.arh{grid-column:auto}}
 .with{display:flex;flex-wrap:wrap;gap:8px}
