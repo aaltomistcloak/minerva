@@ -68,6 +68,54 @@ function fixCard(C){const zr=C.voll.slice(-6),set=new Set(zr),g={};
  if(!l.length)return '';const sum=l.reduce((a,o)=>a+o.med,0);
  return card('w12','Fixkosten und Abos <span class="s" style="font-weight:400;margin-left:6px">rund '+eur(sum)+' im Monat</span>','<ul class="ls">'+l.map(o=>li(icb('repeat'),o.n,o.c,'<span class="pl">'+eur(o.med,2)+'</span>')).join('')+'</ul>')}
 
+/* ---------- Budgets: Vorschlag ist der Median der letzten 6 vollen Monate, eigene Werte gehen vor ---------- */
+const budgetKats=()=>KATS.filter(k=>['not','leb','spende'].includes(TOPF[k]));
+function budgets(C){const eig=(FIN&&FIN.budgets)||{},vor=C.voll.slice(-6),out={};
+ budgetKats().forEach(c=>{const v=eig[c]!=null?+eig[c]:Math.ceil(median(vor.map(m=>C.M[m].kat[c]||0))/10)*10;if(v>0)out[c]=v});return out}
+function budgetCard(C){if(C.voll.length<3)return '';
+ const m=C.M[TK.slice(0,7)]?TK.slice(0,7):C.voll[C.voll.length-1],o=C.M[m],B=budgets(C);
+ const l=Object.keys(B).map(c=>({c,b:B[c],ist:o.kat[c]||0})).sort((a,b)=>b.ist/b.b-a.ist/a.b);
+ const sumB=l.reduce((a,x)=>a+x.b,0),sumI=l.reduce((a,x)=>a+x.ist,0),rest=sumB-sumI;
+ const ohne=budgetKats().filter(c=>!B[c]&&(o.kat[c]||0)>=1).map(c=>({c,v:o.kat[c]})).sort((a,b)=>b.v-a.v);
+ return card('w12','Budgets '+monName(m),
+  '<div class="fein"><b>'+eur(Math.abs(rest))+'</b><span>'+(rest>=0?'noch frei':'über dem Budget')+' · '+eur(sumI)+' von '+eur(sumB)+'</span></div>'+
+  (m===TK.slice(0,7)?'<div class="s" style="margin-bottom:8px">Stand '+pd(C.last).getDate()+'.'+(pd(C.last).getMonth()+1)+'. Der Monat läuft noch.</div>':'')+
+  l.map(x=>'<div class="fbud"><span class="n">'+esc(x.c)+'</span>'+bar(x.ist/x.b*100,x.ist>x.b?'#8E7CF0':'#0E6B57')+'<span class="w"><b>'+eur(x.ist)+'</b> von '+eur(x.b)+(x.ist>x.b?' <em class="mehr">+'+eur(x.ist-x.b)+'</em>':'')+'</span></div>').join('')+
+  (ohne.length?'<div class="s" style="margin-top:10px;line-height:1.5">Ohne Budget: '+ohne.map(x=>esc(x.c)+' '+eur(x.v)).join(', ')+'</div>':'')+
+  '<button class="btn" data-act="fz.budget" style="margin-top:12px">Budgets ändern</button>')}
+function budgetForm(){const C=buCalc(),B=budgets(C),eig=(FIN&&FIN.budgets)||{};
+ form('Budgets im Monat',budgetKats().map((c,i)=>({k:'b'+i,l:c,t:'number',v:B[c]||'',h:eig[c]!=null?'selbst gesetzt':''})),v=>{const neu={};
+  budgetKats().forEach((c,i)=>{const w=v['b'+i],z=w===''?0:Math.max(0,Math.round(+w));if(eig[c]!=null||z!==(B[c]||0))neu[c]=z});
+  return api('v6Einstellung','BUDGETS',JSON.stringify(neu)).then(()=>{if(FIN){FIN.budgets=neu;try{localStorage.setItem(LSF,JSON.stringify(FIN))}catch(e){}}render(false);toast('Budgets gespeichert')}).catch(e=>{toast(e.message);throw e})})}
+
+const ausM=(C,m)=>['not','leb','spende','offen'].reduce((a,k)=>a+C.M[m].topf[k],0);
+
+/** Sparquote: Anteil der Einnahmen, der nicht ausgegeben wurde (Kapitalanlage zählt nicht als Ausgabe). */
+function quoteCard(C){const l=C.voll.slice(-24);if(l.length<3)return '';
+ const q=l.map(m=>{const e=C.M[m].ein,u=e-ausM(C,m);return {m,u,q:e>0?u/e*100:null}});
+ const ges=n=>{const z=C.voll.slice(-n),e=z.reduce((a,m)=>a+C.M[m].ein,0);return e>0?Math.round((e-z.reduce((a,m)=>a+ausM(C,m),0))/e*100):null};
+ const W=600,H=150,top=10,bot=20,cl=v=>Math.max(-60,Math.min(60,v)),Y=v=>top+(60-cl(v))/120*(H-top-bot),bw=W/q.length;
+ const svg='<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;display:block" role="img" aria-label="Sparquote je Monat">'+
+  q.map((x,i)=>{if(x.q==null)return '';const y0=Y(0),y=Y(x.q);return '<rect x="'+(i*bw+bw*.2).toFixed(1)+'" y="'+Math.min(y,y0).toFixed(1)+'" width="'+(bw*.6).toFixed(1)+'" height="'+Math.max(2,Math.abs(y-y0)).toFixed(1)+'" rx="3" fill="'+(x.q>=0?'#0E6B57':'#8E7CF0')+'" data-tip="'+monName(x.m)+': '+Math.round(x.q)+' %, '+eur(x.u)+'"/>'}).join('')+
+  '<line x1="0" x2="'+W+'" y1="'+Y(0)+'" y2="'+Y(0)+'" stroke="rgba(15,36,32,.25)"/>'+
+  q.map((x,i)=>i%(q.length>12?3:1)===0?'<text x="'+(i*bw+bw/2).toFixed(1)+'" y="'+(H-5)+'" text-anchor="middle" font-size="12" fill="#5E716C">'+MO[+x.m.slice(5)-1].slice(0,3)+(x.m.slice(5)==='01'?' '+x.m.slice(2,4):'')+'</text>':'').join('')+'</svg>';
+ const zahl=(v,t)=>'<span><b>'+(v==null?'–':v+' %')+'</b><small>'+t+'</small></span>';
+ return card('w12','Sparquote im Verlauf','<div class="fzahlen">'+zahl(ges(3),'letzte 3 Monate')+zahl(ges(12),'letzte 12 Monate')+zahl(ges(24),'letzte '+Math.min(24,C.voll.length)+' Monate')+'</div>'+svg+
+  '<div class="fleg"><span><i style="background:#0E6B57"></i>Geld übrig</span><span><i style="background:#8E7CF0"></i>mehr ausgegeben</span><span>Skala bis ±60 %</span></div>')}
+
+/** Jahresvergleich über dieselben, voll abgeschlossenen Monate. */
+function jahrCard(C){const J=+TK.slice(0,4),jetzt=C.voll.filter(m=>m.startsWith(J+'-')&&C.M[(J-1)+m.slice(4)]),vor=jetzt.map(m=>(J-1)+m.slice(4));
+ if(!jetzt.length)return '';
+ const sum=(l,f)=>l.reduce((a,m)=>a+f(C.M[m]),0);
+ const zeilen=[['Einnahmen',sum(vor,o=>o.ein),sum(jetzt,o=>o.ein)],['Ausgaben',vor.reduce((a,m)=>a+ausM(C,m),0),jetzt.reduce((a,m)=>a+ausM(C,m),0)],['Kapitalanlage',sum(vor,o=>o.topf.spar),sum(jetzt,o=>o.topf.spar)]];
+ const kats=KATS.filter(k=>['not','leb','spende'].includes(TOPF[k])).map(c=>[c,sum(vor,o=>o.kat[c]||0),sum(jetzt,o=>o.kat[c]||0)]).filter(x=>Math.max(x[1],x[2])>=50).sort((a,b)=>Math.max(b[1],b[2])-Math.max(a[1],a[2]));
+ const mx=Math.max(1,...kats.map(x=>Math.max(x[1],x[2])));
+ const diff=(a,b)=>{const d=b-a;return '<em class="'+(d>0?'mehr':'weniger')+'">'+(d>0?'+':'−')+eur(Math.abs(d))+'</em>'};
+ return card('w12',(J-1)+' gegen '+J,'<div class="s" style="margin-bottom:8px">Jeweils '+MO[+jetzt[0].slice(5)-1]+' bis '+MO[+jetzt[jetzt.length-1].slice(5)-1]+'</div>'+
+  '<div class="tbl"><table><thead><tr><th></th><th>'+(J-1)+'</th><th>'+J+'</th><th>Unterschied</th></tr></thead><tbody>'+zeilen.map(z=>'<tr><td>'+z[0]+'</td><td>'+eur(z[1])+'</td><td><b>'+eur(z[2])+'</b></td><td>'+(z[2]-z[1]>0?'+':'−')+eur(Math.abs(z[2]-z[1]))+'</td></tr>').join('')+'</tbody></table></div>'+
+  '<div class="fleg" style="margin-top:12px"><span><i style="background:#8FC2B3"></i>'+(J-1)+'</span><span><i style="background:#0C2B25"></i>'+J+'</span></div>'+
+  kats.map(x=>'<div class="fjahr"><span class="n">'+esc(x[0])+'</span><span class="b">'+bar(x[1]/mx*100,'#8FC2B3')+bar(x[2]/mx*100,'#0C2B25')+'</span><span class="w"><b>'+eur(x[2])+'</b><small>'+eur(x[1])+'</small></span>'+diff(x[1],x[2])+'</div>').join(''))}
+
 function offenCard(C){const l=C.R.filter(x=>x.c==='Noch zuordnen'&&x.d.slice(0,4)>=String(+TK.slice(0,4)-1)).sort((a,b)=>a.d<b.d?1:-1);
  if(!l.length)return '';
  return card('w12','Noch zuordnen <span class="s" style="font-weight:400;margin-left:6px">'+l.length+'</span>','<div class="s" style="margin-bottom:8px">Wähle eine Kategorie. Sie gilt für alle offenen Buchungen desselben Empfängers und für künftige Importe.</div>'+l.slice(0,15).map(buZeile).join(''))}
@@ -76,7 +124,7 @@ function finAlltag(){buLoad();
  if(!BU)return card('w12','Ausgaben',empty(buErr?esc(buErr)+'<br>Dafür braucht es das neue Code.gs (6.3).':'Buchungen werden geladen …'));
  if(!BU.length)return card('w12','Ausgaben','<div class="s" style="line-height:1.6;margin-bottom:12px">Noch keine Buchungen. Lade unter Importe zuerst die Datei <b>MINERVA-Buchungen-2025-2026.csv</b> hoch.</div><button class="btn p" data-go="importe" style="min-height:44px">Zu den Importen</button>');
  const C=buCalc(),alt=C.last&&mDiff(C.last.slice(0,7),TK.slice(0,7))>=1;
- return flussCard(C)+monatCard(C)+offenCard(C)+fixCard(C)+
+ return flussCard(C)+budgetCard(C)+monatCard(C)+quoteCard(C)+jahrCard(C)+offenCard(C)+fixCard(C)+
   card('w12','','<div class="s" style="line-height:1.6">Buchungen bis '+pd(C.last).toLocaleDateString('de-DE')+(C.ppBis?', PayPal bis '+pd(C.ppBis).toLocaleDateString('de-DE'):'')+'.'+(alt?' Zeit für neue Auszüge.':'')+'</div><button class="btn" data-go="importe" style="margin-top:8px">Auszüge hochladen</button>')}
 
 function finSparen(){
@@ -103,6 +151,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
  if(a==='fz.sp'){fSpalte=b.dataset.s;render(false)}
  if(a==='fz.zeit'){fZeit=+b.dataset.n;render(false)}
  if(a==='fz.kat'){fKat=fKat===b.dataset.k?'':b.dataset.k;render(false)}
+ if(a==='fz.budget')budgetForm();
  if(a==='fz.mehr'){fMehr=!fMehr;render(false)}
  if(a==='fz.mon'){fMon=b.dataset.m;render(false)}});
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||t.dataset.act2!=='bu.kat')return;const r=BU.find(x=>x[0]===t.dataset.id);if(!r)return;

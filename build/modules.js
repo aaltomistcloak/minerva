@@ -221,7 +221,7 @@ function wohnForm(w){form(w?'Wohnidee bearbeiten':'Neue Wohnidee',[{k:'titel',l:
 /* ---------- Freizeit (Watchlist, Spiele) ---------- */
 let fTab='watch';
 const PLATT=['PS5','Switch 2','Switch','PS4','PC','Andere'];
-function spielForm(){form('Spiel hinzufügen',[{k:'titel',l:'Spiel'},{k:'plattform',l:'Plattform',t:'sel',o:PLATT,v:'PS5'},{k:'status',l:'Status',t:'sel',o:Object.entries(SPL),v:'sammlung'}],v=>{if(!v.titel)return toast('Bitte einen Namen eingeben.');spielNeu(v.titel,v.plattform,v.status).then(()=>toast('„'+v.titel+'“ ist dabei'))})}
+function spielForm(){form('Spiel hinzufügen',[{k:'titel',l:'Spiel'},{k:'plattform',l:'Plattform',t:'sel',o:PLATT,v:'PS5'},{k:'status',l:'Status',t:'sel',o:Object.entries(SPL),v:'sammlung'}],v=>{if(!v.titel){toast('Bitte einen Namen eingeben.');return}return spielNeu(v.titel,v.plattform,v.status).then(()=>toast('„'+v.titel+'“ ist dabei'))})}
 /** Cover und Wertung holen, wenn die Suche eingerichtet ist; sonst nur der Name. */
 function spielNeu(titel,plattform,status){return api('spielSuche',titel).catch(()=>[]).then(l=>{const g=(l||[]).find(x=>x.titel.toLowerCase()===titel.toLowerCase())||{};return oc('spielSave',Object.assign({},g,{titel,status,exemplar:{plattform}}))})}
 function spielListe(){form('Mehrere Spiele einfügen',[{k:'liste',l:'Ein Spiel je Zeile',t:'area'},{k:'plattform',l:'Plattform',t:'sel',o:PLATT,v:'PS5'}],async v=>{const l=[...new Set(v.liste.split('\n').map(x=>x.trim()).filter(Boolean))].slice(0,100);if(!l.length)return;

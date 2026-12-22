@@ -2707,7 +2707,9 @@ function v6Finanzen() {
     const k = String(r[0] || '').trim(); if (!k) return;
     plan[k] = (r[1] instanceof Date) ? Utilities.formatDate(r[1], v6Tz_(), 'yyyy-MM-dd') : (typeof r[1] === 'number' ? r[1] : String(r[1]).replace(/^'/, ''));
   });
-  return { konten: konten, plan: plan, url: ss.getUrl(), fehler: '' };
+  let budgets = {};
+  try { budgets = JSON.parse(String(setting_('BUDGETS', '') || '{}')); } catch (e) { console.warn(e.message); }
+  return { konten: konten, plan: plan, budgets: budgets, url: ss.getUrl(), fehler: '' };
 }
 /** Trägt die Kontostände eines Monats ein. Gibt es den Monat schon, wird nur diese Zeile aktualisiert. */
 function v6FinanzMonat(monat, werte) {
@@ -2733,9 +2735,9 @@ function v6FinanzMonat(monat, werte) {
 /** Einzelne Einstellungen aus MINERVA 6 (nur freigegebene Schlüssel). */
 function v6Einstellung(key, wert) {
   return withLock_(function () {
-    const ok = { SPOTIFY: 'MINERVA 6: Schlaf-Playlist im Check-out' };
+    const ok = { SPOTIFY: 'MINERVA 6: Schlaf-Playlist im Check-out', BUDGETS: 'MINERVA 6: eigene Monatsbudgets je Kategorie' };
     if (!ok[key]) throw new Error('Diese Einstellung lässt sich hier nicht ändern.');
-    const w = text_(wert, 300);
+    const w = text_(wert, key === 'BUDGETS' ? 3000 : 300);
     if (key === 'SPOTIFY' && w && !/^https:\/\/open\.spotify\.com\//.test(w)) throw new Error('Bitte einen Link von open.spotify.com einfügen.');
     setSetting_(key, w, ok[key]);
     return w;
