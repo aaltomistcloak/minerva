@@ -12,9 +12,10 @@ const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const LS='minerva.verbindung',LSB='minerva6.boot';
 let cfg=null;try{cfg=JSON.parse(localStorage.getItem(LS)||'null')}catch(e){cfg=null}
 (function(){const m=location.hash.match(/api=([^&]+)&key=([^&]+)/);if(m){cfg={api:decodeURIComponent(m[1]),key:decodeURIComponent(m[2])};localStorage.setItem(LS,JSON.stringify(cfg));history.replaceState(null,'',location.pathname)}})();
-function api(fn,...args){
+function api(fn,...args){return apiT(45000,fn,...args)}
+function apiT(ms,fn,...args){
  if(!cfg)return Promise.reject(new Error('Die App ist noch nicht verbunden.'));
- const ac=window.AbortController?new AbortController():null,to=setTimeout(()=>ac&&ac.abort(),45000);
+ const ac=window.AbortController?new AbortController():null,to=setTimeout(()=>ac&&ac.abort(),ms);
  return fetch(cfg.api,{method:'POST',redirect:'follow',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:cfg.key,fn,args}),signal:ac?ac.signal:undefined})
   .catch(e=>{throw new Error(e&&e.name==='AbortError'?'Der Server antwortet nicht. Bitte noch einmal versuchen.':'Keine Verbindung zum Server.')})
   .finally(()=>clearTimeout(to))
@@ -248,7 +249,7 @@ V.routinen=()=>{const nMin=S.steps.filter(x=>x.Minimum).length;
  card('w12','Gewohnheit andocken','<div class="stack"><span>Nach</span><select id="anc" aria-label="Anker">'+S.routines.flatMap(r=>S.sections.filter(s=>s.RoutineID===r.ID).flatMap(s=>S.steps.filter(x=>x.AbschnittID===s.ID))).map(x=>'<option value="'+esc(x.ID)+'">'+esc(x.Schritt)+'</option>').join('')+'</select><span>mache ich</span><input id="newh" placeholder="z. B. 5 Minuten lesen" aria-label="Neue Gewohnheit"><button class="btn p" data-act="stack" style="min-height:44px">Andocken</button></div><div class="s" style="margin-top:10px">Häkchen gelten für heute und sind morgen früh ab 4 Uhr wieder frei.</div>')+'</div>'};
 
 /* ---------- Gesundheit ---------- */
-V.gesundheit=()=>{const SD=S.supplements.filter(suppDue),sd=SD.filter(suppOn).length,mon=TK.slice(0,7);
+V.gesundheit=()=>{const mon=TK.slice(0,7);
  const months=[...Array(6)].map((_,i)=>{const d=new Date(TODAY.getFullYear(),TODAY.getMonth()-5+i-gOff,1);return ds(d).slice(0,7)});
  const earliest=TR?Object.keys(TR.monate).concat(Object.keys(TR.rad)).sort()[0]:null,canBack=earliest&&earliest<months[0];
  const nav='<span class="seg sm" style="margin:0 0 0 auto"><button data-act="gOff" data-v="1" aria-label="Frühere Monate"'+(canBack?'':' disabled style="opacity:.35"')+'>‹</button><button data-act="gOff" data-v="-1" aria-label="Spätere Monate"'+(gOff>0?'':' disabled style="opacity:.35"')+'>›</button></span>';
@@ -257,7 +258,6 @@ V.gesundheit=()=>{const SD=S.supplements.filter(suppDue),sd=SD.filter(suppOn).le
  const w=TR?TR.wochen.filter(x=>x.ruhepuls||x.schlaf).slice(-8):[],lw=w[w.length-1],gw=TR?TR.gewicht.slice().sort((a,b)=>a.d<b.d?-1:1):[],lg=gw[gw.length-1],fg=gw[0];
  const bars=(arr,key,mx,col,fmt)=>'<div class="mbar">'+arr.map(x=>'<div data-tip="'+MO[+x.m.slice(5)-1]+': '+fmt(x[key])+'"><span><i style="height:'+(x[key]/mx*100)+'%;background:'+(x.m===months[5]?col:col+'88')+'"></i></span>'+MO[+x.m.slice(5)-1].slice(0,3)+'</div>').join('')+'</div>';
  return head('Gesundheit','')+'<div class="g">'+
- card('w12','<span style="display:flex;align-items:center;gap:10px;width:100%">Supplements<span class="s" style="margin-left:auto;color:#A9C9BF;font-weight:400">'+sd+' von '+SD.length+' heute</span></span>','<div class="bar" style="margin:4px 0 16px"><i style="width:'+(SD.length?sd/SD.length*100:0)+'%"></i></div><div class="sup">'+S.supplements.map(x=>'<button class="'+(suppOn(x)?'on':'')+'" data-act="supp" data-id="'+esc(x.ID)+'"'+(suppDue(x)?'':' style="opacity:.45"')+'><span class="b">'+(suppOn(x)?ic('check',16):'')+'</span><div><b>'+esc(x.Name)+'</b><br><span>'+esc(x.Zeit)+' · '+esc(x.Dosis)+'</span>'+(x.Hinweis?'<br><span>'+esc(x.Hinweis)+'</span>':'')+'</div></button>').join('')+'</div>',null,'dk')+
  (!TR?card('w12','Bewegung',empty('Trainingsdaten werden geladen …')):TR.fehler?card('w12','Bewegung',empty(esc(TR.fehler)+'<br>Einmal im Skript-Editor <b>v6Einrichten</b> ausführen, dann klappt der Zugriff.')):
  card('w6','<span style="display:flex;align-items:center;width:100%;gap:10px">Training je Monat'+nav+'</span>',bars(tm,'t',mxT,'#0C2B25',v=>v+' Trainings')+'<div class="s" style="margin-top:8px">'+(TR.letztes?'Letzte Einheit: '+pd(TR.letztes).getDate()+'. '+MO[pd(TR.letztes).getMonth()]:'Noch keine Einheiten')+' · aus dem Training-Sheet</div>')+
  card('w6','Fahrrad je Monat',bars(tm,'km',mxK,'#14A3A0',v=>de(v,1)+' km')+'<div class="s" style="margin-top:8px">Garmin-Aktivitäten mit „Rad“</div>')+
@@ -325,7 +325,7 @@ function doDump(v){dumpItems=parseDump(v);dumpBusy=true;$('sheet').innerHTML=dum
 /* ---------- Rendern ---------- */
 const NAV=[['heute','Heute','grid'],['rueckblick','Rückblick','wave'],['aufgaben','Aufgaben','tasks'],['kalender','Kalender','cal'],
  ['gesundheit','Gesundheit','pulse'],['finanzen','Finanzen','wallet'],['ziele','Ziele & Träume','flag'],['menschen','Menschen','users'],['freizeit','Freizeit','play'],
- ['zuhause','Zuhause','home'],['kueche','Küche','pot'],['packliste','Packliste','bag'],['chronik','Chronik','book'],['kompass','ADHS-Kompass','compass'],['sep'],['routinen','Routinen','repeat'],['einstellungen','Einstellungen','gear']];
+ ['zuhause','Zuhause','home'],['kueche','Küche','pot'],['packliste','Packliste','bag'],['chronik','Chronik','book'],['importe','Importe','up'],['kompass','ADHS-Kompass','compass'],['sep'],['routinen','Routinen','repeat'],['einstellungen','Einstellungen','gear']];
 function renderRail(){$('rail').style.display='';$('rail').innerHTML='<div class="lg" aria-hidden="true">M</div>'+NAV.map(n=>n[0]==='sep'?'<span class="sep"></span>':'<button class="nav" data-go="'+n[0]+'" aria-label="'+n[1]+'" data-label="'+n[1]+'"'+(route===n[0]?' aria-current="page"':'')+(OLD[n[0]]?' style="opacity:.6"':'')+'>'+ic(n[2])+'</button>').join('');
  const a=$('rail').querySelector('[aria-current]');if(a&&innerWidth<1100)a.scrollIntoView({inline:'center',block:'nearest'})}
 function render(anim){if(!S)return;renderRail();$('main').innerHTML=(V[route]||V.heute)();if(anim&&!RM)document.querySelectorAll('main .c').forEach((c,i)=>{c.classList.add('ent');c.style.animationDelay=(i*35)+'ms'});if(anim)countUp()}

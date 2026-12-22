@@ -23,7 +23,7 @@
    ========================================================= */
 
 /** Versionsnummer – wird in CORE angezeigt. Ändert sie sich, läuft setup() einmal automatisch. */
-const VERSION = '6.2';
+const VERSION = '6.3';
 
 /** Adresse des App-Icons (PNG, öffentlich erreichbar). Leer lassen = kein Favicon. */
 const ICON_URL = 'https://lh3.googleusercontent.com/d/1kUGkI86wJMVYHv4-W37eGHyfqQvrAI1Q#.png';
@@ -2829,4 +2829,86 @@ function lifeAppOrdnen() {
   while (files.hasNext()) { const f = files.next(); if (/\.csv$/i.test(f.getName())) f.moveTo(importe); }
   console.log('Life App sortiert: Daten, Importe, Fotos.');
   return 'ok';
+}
+
+/* ---------- Importe: Ablage im Drive, Buchungen, Training ---------- */
+const V6_IMPORT_ORDNER = '1G5B69aZm0O41yZPlZs9trpICq0pxxl_f';
+const V6_IMPORT_ARTEN = ['Bank', 'PayPal', 'Finanzguru', 'Training', 'Garmin', 'Spiele', 'Sonstiges'];
+/** Legt eine hochgeladene Datei sortiert ab: Importe / Art / Jahr / „JJJJ-MM-TT Name“. Nichts wird überschrieben. */
+function v6Ablage(art, name, mime, b64, zeitraum) {
+  return withLock_(function () {
+    const a = V6_IMPORT_ARTEN.indexOf(art) > -1 ? art : 'Sonstiges';
+    const sub = function (p, n) { const it = p.getFoldersByName(n); return it.hasNext() ? it.next() : p.createFolder(n); };
+    const heute = v6Heute_();
+    const ziel = sub(sub(DriveApp.getFolderById(setting_('IMPORT_ORDNER', V6_IMPORT_ORDNER)), a), heute.slice(0, 4));
+    const datei = heute + ' ' + (zeitraum ? '(' + text_(zeitraum, 40) + ') ' : '') + text_(name, 120).replace(/[\\/]/g, '-');
+    ziel.createFile(Utilities.newBlob(Utilities.base64Decode(String(b64)), mime || 'application/octet-stream', datei));
+    return { pfad: 'Importe/' + a + '/' + heute.slice(0, 4) + '/' + datei };
+  });
+}
+
+const V6_BUCHUNG_KOPF = ['ID', 'Datum', 'Konto', 'Betrag', 'Empfaenger', 'Zweck', 'Kategorie', 'Quelle'];
+function v6BuchungenTab_() { return v6FinanzTab_(v6FinanzSS_(), 'Buchungen', V6_BUCHUNG_KOPF); }
+/** Alle Buchungen als kompakte Zeilen [ID, Datum, Konto, Betrag, Empfänger, Zweck, Kategorie, Quelle]. */
+function v6Buchungen() {
+  const v = v6BuchungenTab_().getDataRange().getValues();
+  return v.slice(1).filter(function (r) { return r[0]; }).map(function (r) {
+    return [String(r[0]), v6Datum_(r[1]), String(r[2]), typeof r[3] === 'number' ? r[3] : Number(r[3]) || 0, String(r[4]), String(r[5]), String(r[6]), String(r[7] || '')];
+  });
+}
+/** Hängt neue Buchungen an. Zeilen: [Datum, Konto, Betrag, Empfänger, Zweck, Kategorie, Quelle]. Bestehende bleiben. */
+function v6BuchungenNeu(zeilen) {
+  return withLock_(function () {
+    const sh = v6BuchungenTab_();
+    const rows = (zeilen || []).slice(0, 6000).filter(function (z) { return /^\d{4}-\d{2}-\d{2}$/.test(String(z[0])) && isFinite(Number(z[2])); }).map(function (z) {
+      return [newId_('bu'), "'" + z[0], text_(z[1], 30), Math.round(Number(z[2]) * 100) / 100, "'" + text_(z[3], 80), "'" + text_(z[4], 160), text_(z[5], 40), text_(z[6], 20)];
+    });
+    if (rows.length) sh.getRange(sh.getLastRow() + 1, 1, rows.length, V6_BUCHUNG_KOPF.length).setValues(rows);
+    return { neu: rows.length };
+  });
+}
+/** Kategorie einer Buchung setzen. alle = true: auch alle noch nicht zugeordneten desselben Empfängers. */
+function v6BuchungKategorie(id, kategorie, alle) {
+  return withLock_(function () {
+    const sh = v6BuchungenTab_(), v = sh.getDataRange().getValues();
+    const k = text_(kategorie, 40); let wer = '';
+    for (let i = 1; i < v.length; i++) if (String(v[i][0]) === String(id)) { wer = String(v[i][4]); sh.getRange(i + 1, 7).setValue(k); }
+    if (alle && wer) for (let i = 1; i < v.length; i++) if (String(v[i][4]) === wer && String(v[i][6]) === 'Noch zuordnen') sh.getRange(i + 1, 7).setValue(k);
+    return true;
+  });
+}
+
+/** GymRun-Export ins Training-Sheet: nur Tage, die dort noch fehlen; nur Eingabespalten (die grauen rechnen selbst). */
+function v6GymRun(saetze) {
+  return withLock_(function () {
+    const ss = SpreadsheetApp.openById(setting_('TRAINING_SHEET_ID', V6_TRAINING_SHEET));
+    const sShe = ss.getSheetByName('Sätze'), eShe = ss.getSheetByName('Einheiten');
+    const spalte = function (sh) { const n = sh.getLastRow(); return n > 1 ? sh.getRange(2, 1, n - 1, 1).getValues().map(function (r) { return r[0]; }) : []; };
+    const sDat = spalte(sShe), eDat = spalte(eShe), da = {};
+    sDat.forEach(function (d) { if (d) da[v6Datum_(d)] = 1; });
+    let sZ = 1; sDat.forEach(function (d, i) { if (d) sZ = i + 2; });
+    let eZ = 1; eDat.forEach(function (d, i) { if (d) eZ = i + 2; });
+    const ueb = ss.getSheetByName('Übungen');
+    const namen = ueb ? ueb.getDataRange().getValues().slice(1).map(function (r) { return String(r[0]); }).filter(String) : [];
+    const norm = function (t) { return String(t).replace(/\s*\(.*?\)\s*/g, ' ').toLowerCase().replace(/[^a-zäöüß]/g, ''); };
+    const name = function (roh) { const n = norm(roh); if (/rückenstrecken|hyperextension/.test(n)) return 'Back Extension';
+      return namen.filter(function (x) { return n.indexOf(norm(x)) === 0; })[0] || String(roh).replace(/\s*\(.*?\)\s*/g, ' ').trim(); };
+    const tage = {};
+    (saetze || []).forEach(function (s) { if (/^\d{4}-\d{2}-\d{2}$/.test(String(s.datum)) && !da[s.datum]) (tage[s.datum] = tage[s.datum] || []).push(s); });
+    Object.keys(tage).sort().forEach(function (d) {
+      const l = tage[d], tag = new Date(d + 'T12:00:00');
+      l.forEach(function (s) {
+        sZ++;
+        sShe.getRange(sZ, 1, 1, 2).setValues([[tag, text_(name(s.uebung), 80)]]);
+        sShe.getRange(sZ, 4, 1, 3).setValues([[Number(s.satz) || '', Number(s.wdh) || '', Number(s.kg) || '']]);
+      });
+      const zeiten = l.map(function (s) { const m = String(s.zeit).split(':'); return Number(m[0]) * 60 + Number(m[1]) + Number(m[2] || 0) / 60; });
+      eZ++;
+      eShe.getRange(eZ, 1).setValue(tag);
+      eShe.getRange(eZ, 3).setValue(text_(l[0].plan, 60));
+      eShe.getRange(eZ, 6).setValue(Math.round((Math.max.apply(null, zeiten) - Math.min.apply(null, zeiten)) * 10) / 10);
+    });
+    CacheService.getScriptCache().remove('v6training');
+    return { tage: Object.keys(tage).length, vorhanden: Object.keys(da).length };
+  });
 }
