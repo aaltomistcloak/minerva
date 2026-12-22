@@ -17,6 +17,6 @@ head='''<!DOCTYPE html>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 '''
 icons=r('icons.js').split('\n',1)[1]
-out=head+'<style>\n'+r('style.css')+'\n</style>\n</head>\n<body>\n'+r('markup.html')+'<script>\n{\n'+icons+'\n'+r('app.js').replace('/* ---------- Laden ---------- */',r('modules.js')+'\n/* ---------- Laden ---------- */',1)+'\n}\n</script>\n</body>\n</html>\n'
+out=head+'<style>\n'+r('style.css')+'\n</style>\n</head>\n<body>\n'+r('markup.html')+'<script>\n{\n'+icons+'\n'+r('app.js').replace('/* ---------- Laden ---------- */',r('modules.js')+r('finanz.js')+r('import.js')+'\n/* ---------- Laden ---------- */',1)+'\n}\n</script>\n</body>\n</html>\n'
 open(os.path.join(d,'..','index.html'),'w',encoding='utf-8').write(out)
 print('index.html gebaut,',len(out),'Zeichen')

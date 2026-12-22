@@ -28,13 +28,13 @@ function project(start,wert,bis,p){const r=(p.rendite-p.kosten)/12,out=[];let v=
 const ageMon=(p,alter)=>p.geb?(+p.geb.slice(0,4)+alter)+'-'+p.geb.slice(5,7):'';
 const realF=(p,from,m)=>Math.pow(1+p.infl,mDiff(from,m)/12);
 function finStats(){const K=(FIN&&FIN.konten)||[],p=plan();if(!K.length)return {p,K};
- const last=K[K.length-1],first=K[0],inv=x=>(x.Depot||0)+(x.AVD||0);
+ const last=K[K.length-1],first=K[0],inv=x=>(x.Depot||0)+(x.AVD||0)+(x.VWL||0);
  const end=p.geb?ageMon(p,67):plusM(last.Monat,12*30);
  const pr=project(last.Monat,inv(last),end,p);
  const reach=(b,real)=>{const h=pr.find(x=>(real?x.v/realF(p,last.Monat,x.m):x.v)>=b);return h?h.m:null};
  const soll=project(first.Monat,inv(first),last.Monat,p),sollJetzt=soll.length?soll[soll.length-1].v:inv(first);
- return {p,K,last,first,inv:inv(last),netto:inv(last)+(last.Tagesgeld||0)+(last.Giro||0)+(last.VWL||0),pr,reach,sollJetzt,diff:inv(last)-sollJetzt,end}}
-function finChart(st){const {K,pr,p}=st,inv=x=>(x.Depot||0)+(x.AVD||0);
+ return {p,K,last,first,inv:inv(last),netto:inv(last)+(last.Tagesgeld||0)+(last.Giro||0),pr,reach,sollJetzt,diff:inv(last)-sollJetzt,end}}
+function finChart(st){const {K,pr,p}=st,inv=x=>(x.Depot||0)+(x.AVD||0)+(x.VWL||0);
  const hist=K.map(x=>({m:x.Monat,v:inv(x)})),pts=hist.concat(pr),sm=innerWidth<700,W=sm?360:640,H=sm?230:240,pad=sm?40:44,fs=sm?11:10;
  const m0=hist[0].m,m1=pts[pts.length-1].m,span=Math.max(1,mDiff(m0,m1)),vmax=Math.max(...pts.map(x=>x.v))*1.08;
  const X=m=>pad+mDiff(m0,m)/span*(W-pad-8),Y=v=>H-22-(v/vmax)*(H-40);
@@ -50,29 +50,12 @@ function finChart(st){const {K,pr,p}=st,inv=x=>(x.Depot||0)+(x.AVD||0);
   '<path d="'+line(hist)+'" fill="none" stroke="#0C2B25" stroke-width="2.5" stroke-linejoin="round"/>'+
   hist.map(x=>'<circle cx="'+X(x.m)+'" cy="'+Y(x.v)+'" r="4" fill="#0C2B25" stroke="#fff" stroke-width="2"><title>'+mShort(x.m)+': '+eur(x.v)+'</title></circle>').join('')+
   marks.map(x=>'<circle cx="'+X(x.m)+'" cy="'+Y(x.v)+'" r="6" fill="#fff" stroke="#14A3A0" stroke-width="2.5"><title>Ziel: '+x.t+'</title></circle>').join('')+
-  '</svg><div class="lcl"><span><i style="display:inline-block;width:16px;height:2.5px;background:#0C2B25;vertical-align:middle;margin-right:6px"></i>Stand</span><span><i style="display:inline-block;width:16px;border-top:2px dashed #0E6B57;vertical-align:middle;margin-right:6px"></i>Hochrechnung</span><span><i style="display:inline-block;width:10px;height:10px;border:2.5px solid #14A3A0;border-radius:50%;vertical-align:middle;margin-right:6px"></i>Ziele</span></div>'}
+  '</svg><div class="lcl"><span><i style="display:inline-block;width:16px;height:2.5px;background:#0C2B25;vertical-align:middle;margin-right:6px"></i>Stand</span><span><i style="display:inline-block;width:16px;border-top:2px dashed #0E6B57;vertical-align:middle;margin-right:6px"></i>Hochrechnung</span>'+(marks.length?'<span><i style="display:inline-block;width:10px;height:10px;border:2.5px solid #14A3A0;border-radius:50%;vertical-align:middle;margin-right:6px"></i>Ziele</span>':'')+'</div>'}
 function finForm(mon){const K=(FIN&&FIN.konten)||[],cur=K.find(x=>x.Monat===mon),prev=K.filter(x=>x.Monat<mon).pop()||{},val=k=>cur&&cur[k]!=null?cur[k]:(prev[k]!=null?prev[k]:'');
  const f=(k,l,h)=>'<label class="ff"><span>'+l+(h?'<small>'+h+'</small>':'')+'</span><input id="fk_'+k+'" inputmode="decimal" autocomplete="off" value="'+esc(val(k)===''?'':String(val(k)).replace('.',','))+'" placeholder="0"></label>';
  return '<div class="ffg">'+'<label class="ff"><span>Monat</span><input id="fk_mon" type="month" value="'+mon+'"></label>'+f('Depot','Depot','Trade Republic')+f('AVD','Altersvorsorgedepot')+f('Tagesgeld','Tagesgeld','= Notgroschen')+f('Giro','Girokonto','optional')+f('VWL','VWL-Depot','finvesto, optional')+'</div>'+
   '<div class="stack" style="margin-top:12px"><button class="btn p" data-act="f.save" style="min-height:44px">'+(cur?'Monat aktualisieren':'Kontostände speichern')+'</button><span class="s">'+(cur?'Für '+monName(mon)+' gibt es schon Werte, sie werden ersetzt.':prev.Monat?'Vorausgefüllt mit '+monName(prev.Monat)+'.':'')+'</span></div>'}
 const finMonDefault=()=>{const K=(FIN&&FIN.konten)||[],pm=prevMon();return K.some(x=>x.Monat===pm)?TK.slice(0,7):pm};
-V.finanzen=()=>{finLoad();const h=head('Finanzen',FIN&&FIN.url?'<a class="cta l" href="'+esc(FIN.url)+'" target="_blank" rel="noopener" style="text-decoration:none">Sheet öffnen</a>':'');
- if(!FIN)return h+'<div class="g">'+card('w12','',empty('Finanzen werden geladen …'))+'</div>';
- if(FIN.fehler)return h+'<div class="g">'+card('w12','Finanzen',empty(esc(FIN.fehler)))+'</div>';
- const st=finStats(),p=st.p,rate=p.depot+p.avd+p.zulage;
- const planCard=card('w4','Dein Plan ab '+monName(p.ab),'<ul class="ls">'+li(icb('wallet'),'Trade Republic',eur(p.depot)+' im Monat','')+li(icb('star'),'Altersvorsorgedepot',eur(p.avd)+' + '+eur(p.zulage)+' Zulage','')+(p.ruecklage?li(icb('leaf'),'Rücklagentopf',eur(p.ruecklage)+' im Monat',''):'')+li(icb('home'),'Laufendes Leben','ca. '+eur(p.leben)+' von '+eur(p.netto)+' netto','')+'</ul><div class="s" style="margin-top:10px;line-height:1.5">Sparrate +'+de(p.steig*100,0)+' % jeden Januar. Hochrechnung mit '+de(p.rendite*100,1)+' % Rendite, '+de(p.kosten*100,1)+' % Kosten, '+de(p.infl*100,1)+' % Inflation. Ändern kannst du alles im Blatt „Plan“.</div>');
- const form=card(st.K?.length?'w8':'w12','Kontostände eintragen',finForm(finMonDefault())+'<div class="s" style="margin-top:12px;line-height:1.5">Einmal im Monat reicht, am besten im Monats-Check-in. Die Zahlen liest du in Trade Republic, der AVD-App und beim Tagesgeld ab.</div>');
- if(!st.K.length)return h+'<div class="g">'+card('w12','','<div class="heroBig" style="font-size:28px">Noch keine Kontostände</div><div class="s" style="margin-top:10px;line-height:1.5">Trag einmal ein, was gerade auf Depot, Altersvorsorgedepot und Tagesgeld liegt. Danach siehst du, ob du im Plan liegst und wann du deine Ziele erreichst.</div>',null,'dk hero2')+form+planCard+'</div>';
- const ng=st.last.Tagesgeld||0,z=p.ziel,zr=z&&st.reach(z.b,false);
- const goals=(z?[{t:eur(z.b)+' bis '+monName(z.m),soll:z.m,ist:zr}]:[]).concat(p.meilen.map(x=>({t:eur(x.b)+' mit '+x.alter,soll:ageMon(p,x.alter),ist:st.reach(x.b,true),real:1})));
- return h+'<div class="g">'+
-  card('w8','','<div><div class="s">Depot + Altersvorsorge · Stand '+monName(st.last.Monat)+'</div><div class="heroBig" style="margin-top:6px">'+cnt(Math.round(st.inv))+' €</div></div><div class="chipr" style="justify-content:space-between;align-items:flex-end"><span class="s">'+(st.K.length>1?(st.diff>=0?eur(st.diff)+' über deinem Plan':eur(-st.diff)+' unter deinem Plan')+' seit '+monName(st.first.Monat):'Ab dem nächsten Monat siehst du hier, ob du im Plan liegst.')+'</span></div><div class="chipr fk">'+[['Depot',st.last.Depot],['Altersvorsorge',st.last.AVD],['VWL',st.last.VWL],['Giro',st.last.Giro],['Nettovermögen',st.netto]].filter(x=>x[1]!=null).map(x=>'<span><small>'+x[0]+'</small>'+eur(x[1])+'</span>').join('')+'</div>',null,'dk hero2 fh')+
-  card('w4 kpi','','<div class="lab">Notgroschen (Tagesgeld)</div><div class="num">'+cnt(Math.round(ng))+'<small>€</small></div><div class="sub2">'+(p.notgroschen?(ng>=p.notgroschen?'Ziel von '+eur(p.notgroschen)+' erreicht':'noch '+eur(p.notgroschen-ng)+' bis '+eur(p.notgroschen)):'')+'</div><div class="sub2" style="margin-top:6px">'+(p.notgroschen?(ng>=p.notgroschen?'Monatsrest diesmal: ins Depot':'Monatsrest diesmal: zuerst ins Tagesgeld'):'')+'</div>')+
-  card('w8','Verlauf und Hochrechnung',finChart(st))+
-  card('w4','Deine Ziele','<ul class="ls">'+goals.map(g=>li(icb(g.ist&&g.ist<=g.soll?'check':'flag',g.ist&&g.ist<=g.soll?'#DFF3EA':'',g.ist&&g.ist<=g.soll?'#0E6B57':''),g.t,g.ist?'voraussichtlich '+monName(g.ist)+(g.ist===g.soll?', genau im Plan':g.ist<g.soll?', '+mGap(g.ist,g.soll)+' früher':', '+mGap(g.soll,g.ist)+' später'):'mit dem Plan nicht erreichbar','')).join('')+'</ul><div class="s" style="margin-top:8px;line-height:1.5">Meilensteine nach Alter rechnen in heutiger Kaufkraft. Grundlage: '+eur(rate)+' im Monat in Depot und Altersvorsorge.</div>')+
-  form+planCard+
-  card('w12','Monate','<div class="tbl"><table><thead><tr><th>Monat</th><th>Depot</th><th>AVD</th><th>Tagesgeld</th><th>Giro</th><th>VWL</th><th>Summe</th></tr></thead><tbody>'+st.K.slice().reverse().map(x=>'<tr><td>'+monName(x.Monat)+'</td><td>'+eur(x.Depot)+'</td><td>'+eur(x.AVD)+'</td><td>'+eur(x.Tagesgeld)+'</td><td>'+eur(x.Giro)+'</td><td>'+eur(x.VWL)+'</td><td><b>'+eur((x.Depot||0)+(x.AVD||0)+(x.Tagesgeld||0)+(x.Giro||0)+(x.VWL||0))+'</b></td></tr>').join('')+'</tbody></table></div>')+
- '</div>'};
 function finSave(){const mon=$('fk_mon').value,w={};['Depot','AVD','Tagesgeld','Giro','VWL'].forEach(k=>w[k]=$('fk_'+k).value.trim());
  if(!/^\d{4}-\d{2}$/.test(mon)){toast('Bitte einen Monat wählen.');return}
  if(!w.Depot&&!w.AVD&&!w.Tagesgeld){toast('Bitte mindestens Depot, AVD oder Tagesgeld eintragen.');return}
@@ -132,6 +115,14 @@ function form(title,fields,onSave,extra){FM={fields,onSave};let el=$('fm');if(!e
  el.classList.add('on');setTimeout(()=>{const i=el.querySelector('input,textarea');i&&i.focus()},50)}
 function fmVals(){const o={};FM.fields.forEach(f=>{const el=$('ff_'+f.k);if(!el)return;o[f.k]=f.t==='multi'?[...el.querySelectorAll('[aria-pressed=true]')].map(b=>b.dataset.v):el.value.trim()});return o}
 function fmClose(){const el=$('fm');if(el)el.classList.remove('on');FM=null}
+
+/** Kochbuch lesen dauert bei vielen Folien: Hinweis bleibt stehen, das Ergebnis auch. */
+function kochSync(b){b.disabled=true;busy('Kochbuch wird gelesen','Das kann ein paar Minuten dauern. Bitte offen lassen.');
+ apiT(360000,'v6KochbuchAbgleich',false).then(r=>{if(r&&OD){if(r.vesta)OD.vesta=r.vesta;else if(r.rezepte)OD.vesta=r;odSave()}const n=(r&&r.neu)||[];odLoad(true);render(false);
+  busy(n.length?n.length+' Rezepte übernommen':'Keine neuen Rezepte',n.length?n.join(', '):'Alle Rezepte aus dem Kochbuch sind schon da.',1)})
+ .catch(e=>{busy('Abgleich hat nicht geklappt',e.message,1)}).finally(()=>b.disabled=false)}
+function busy(t,sub,fertig){let el=$('busy');if(!el){el=document.createElement('div');el.id='busy';el.className='fm';el.setAttribute('role','alertdialog');document.body.appendChild(el)}
+ el.innerHTML='<div class="fmb"><div class="fmh"><b>'+esc(t)+'</b></div><div class="fmc"><div class="s" style="line-height:1.6">'+esc(sub)+'</div>'+(fertig?'':'<div class="spin" aria-hidden="true"></div>')+'</div>'+(fertig?'<div class="fmf"><span></span><button class="btn p" data-act="busy.ok" style="min-height:44px">OK</button></div>':'')+'</div>';el.classList.add('on')}
 
 /* ---------- Packliste ---------- */
 let packTrip=localStorage.getItem('minerva6.trip')||'';
@@ -229,6 +220,12 @@ function wohnForm(w){form(w?'Wohnidee bearbeiten':'Neue Wohnidee',[{k:'titel',l:
 
 /* ---------- Freizeit (Watchlist, Spiele) ---------- */
 let fTab='watch';
+const PLATT=['PS5','Switch 2','Switch','PS4','PC','Andere'];
+function spielForm(){form('Spiel hinzufügen',[{k:'titel',l:'Spiel'},{k:'plattform',l:'Plattform',t:'sel',o:PLATT,v:'PS5'},{k:'status',l:'Status',t:'sel',o:Object.entries(SPL),v:'sammlung'}],v=>{if(!v.titel){toast('Bitte einen Namen eingeben.');return}return spielNeu(v.titel,v.plattform,v.status).then(()=>toast('„'+v.titel+'“ ist dabei'))})}
+/** Cover und Wertung holen, wenn die Suche eingerichtet ist; sonst nur der Name. */
+function spielNeu(titel,plattform,status){return api('spielSuche',titel).catch(()=>[]).then(l=>{const g=(l||[]).find(x=>x.titel.toLowerCase()===titel.toLowerCase())||{};return oc('spielSave',Object.assign({},g,{titel,status,exemplar:{plattform}}))})}
+function spielListe(){form('Mehrere Spiele einfügen',[{k:'liste',l:'Ein Spiel je Zeile',t:'area'},{k:'plattform',l:'Plattform',t:'sel',o:PLATT,v:'PS5'}],async v=>{const l=[...new Set(v.liste.split('\n').map(x=>x.trim()).filter(Boolean))].slice(0,100);if(!l.length)return;
+ let n=0;for(const t of l){busy('Spiele werden eingetragen',n+' von '+l.length);try{await oc('spielSave',{titel:t,status:'sammlung',exemplar:{plattform:v.plattform}});n++}catch(e){}}busy(n+' Spiele eingetragen','Doppelte werden nicht zweimal angelegt.',1)})}
 const SPL={spiele:'Spiele ich gerade',naechstes:'Als Nächstes',pausiert:'Pausiert',wunsch:'Wunschliste',sammlung:'Sammlung',durch:'Durchgespielt'};
 V.freizeit=()=>{odLoad();if(!OD)return odWait('Freizeit');const Ap=OD.apollo;
  const tabs='<div class="seg sm" style="margin:0">'+[['watch','Watchlist'],['spiele','Spiele']].map(x=>'<button data-act="f.tab" data-t="'+x[0]+'" aria-pressed="'+(fTab===x[0])+'">'+x[1]+'</button>').join('')+'</div>';
@@ -236,7 +233,7 @@ V.freizeit=()=>{odLoad();if(!OD)return odWait('Freizeit');const Ap=OD.apollo;
   const tile=w=>'<div class="wt">'+(w.Poster?'<img src="'+esc(w.Poster)+'" alt="" loading="lazy">':'<div class="np">'+ic(w.Art==='serie'?'play':'film',22)+'</div>')+'<div><b>'+esc(w.Titel)+'</b><span class="s">'+esc([w.Art==='serie'?'Serie':'Film',w.Jahr,w.Anbieter].filter(String).join(' · '))+'</span><div class="chipr" style="margin-top:8px">'+(w.Status==='angefangen'?'':'<button class="btn" data-act="f.ang" data-id="'+esc(w.ID)+'">Angefangen</button>')+'<button class="btn" data-act="f.ges" data-id="'+esc(w.ID)+'">Gesehen</button></div></div></div>';
   return head('Freizeit',tabs)+'<div class="g">'+(ang.length?card('w12','Läuft gerade','<div class="wg">'+ang.map(tile).join('')+'</div>'):'')+card('w12','Watchlist · '+off.length,off.length?'<div class="wg">'+off.map(tile).join('')+'</div>':empty('Die Watchlist ist leer.'))+card('w12','',empty('Neue Filme und Serien suchst du vorerst in der bisherigen App, dort gibt es die Suche mit Postern.'))+'</div>'}
  const ord=['spiele','naechstes','pausiert','wunsch','sammlung','durch'];
- return head('Freizeit',tabs)+'<div class="g">'+ord.map(s=>{const a=Ap.spiele.filter(x=>x.Status===s);return a.length?card(s==='sammlung'||s==='durch'?'w6':'w6',SPL[s]+' <span class="s" style="font-weight:400;margin-left:6px">'+a.length+'</span>','<ul class="ls">'+a.slice(0,s==='sammlung'?40:999).map(x=>li(x.Cover?'<img class="cv" src="'+esc(x.Cover)+'" alt="" loading="lazy">':icb('game'),x.Titel,[x.Plattform,x.Spielzeit?x.Spielzeit+' h':''].filter(String).join(' · '),'<select class="ss" data-act2="f.sst" data-id="'+esc(x.ID)+'" aria-label="Status">'+ord.map(o=>'<option value="'+o+'"'+(o===s?' selected':'')+'>'+SPL[o]+'</option>').join('')+'</select>')).join('')+'</ul>'):''}).join('')+'</div>'};
+ return head('Freizeit',tabs+'<button class="cta l" data-act="f.neu">'+ic('game',18)+'Spiel hinzufügen</button>')+'<div class="g">'+card('w12','','<div class="chipr"><button class="btn" data-act="f.liste">Liste einfügen</button><span class="s">Für Käufe aus PlayStation, Nintendo oder Steam: Namen untereinander einfügen.</span></div>')+ord.map(s=>{const a=Ap.spiele.filter(x=>x.Status===s);return a.length?card(s==='sammlung'||s==='durch'?'w6':'w6',SPL[s]+' <span class="s" style="font-weight:400;margin-left:6px">'+a.length+'</span>','<ul class="ls">'+a.slice(0,s==='sammlung'?40:999).map(x=>li(x.Cover?'<img class="cv" src="'+esc(x.Cover)+'" alt="" loading="lazy">':icb('game'),x.Titel,[x.Plattform,x.Spielzeit?x.Spielzeit+' h':''].filter(String).join(' · '),'<select class="ss" data-act2="f.sst" data-id="'+esc(x.ID)+'" aria-label="Status">'+ord.map(o=>'<option value="'+o+'"'+(o===s?' selected':'')+'>'+SPL[o]+'</option>').join('')+'</select>')).join('')+'</ul>'):''}).join('')+'</div>'};
 
 /* ---------- Klicks ---------- */
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id;
@@ -261,7 +258,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
  if(a==='k.back'){kRz=null;render(false)}
  if(a==='k.zt'){const r=OD.vesta.rezepte.find(x=>x.ID===id),i=+b.dataset.i,q='rz:'+id+':'+i;if(OD.vesta.items.some(x=>x.Quelle===q))oc('einkaufRemoveQuelle',[q]);else oc('einkaufAddMany',zAdd(r,[i]))}
  if(a==='k.zall'){const r=OD.vesta.rezepte.find(x=>x.ID===id),have=new Set(OD.vesta.items.map(x=>x.Quelle));const idx=r.Zutaten.map((z,i)=>i).filter(i=>!/:$/.test(r.Zutaten[i])&&!have.has('rz:'+id+':'+i)&&!/salz|pfeffer|wasser/i.test(r.Zutaten[i]));if(!idx.length)return toast('Steht schon alles auf der Liste.');oc('einkaufAddMany',zAdd(r,idx)).then(()=>toast(idx.length+' Zutaten auf der Einkaufsliste'))}
- if(a==='k.sync'){b.disabled=true;api('v6KochbuchAbgleich',true).then(z=>{b.disabled=false;if(!z.neu.length)return toast('Alle Rezepte aus dem Kochbuch sind schon da.');if(confirm(z.neu.length+' neue Rezepte aus dem Kochbuch übernehmen?\n\n'+z.neu.slice(0,12).join('\n')+(z.neu.length>12?'\n…':'')))oc('v6KochbuchAbgleich',false).then(r=>toast(r.neu.length+' Rezepte übernommen'))}).catch(err=>{b.disabled=false;toast(err.message)})}
+ if(a==='k.sync')kochSync(b);
+ if(a==='busy.ok')$('busy').classList.remove('on');
+ if(a==='f.neu')spielForm();
+ if(a==='f.liste')spielListe();
  // Menschen
  if(a==='m.open'){mP=id;render(false);scrollTo(0,0)}
  if(a==='m.back'){mP=null;render(false)}

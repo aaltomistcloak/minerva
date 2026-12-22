@@ -12,9 +12,10 @@ const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const LS='minerva.verbindung',LSB='minerva6.boot';
 let cfg=null;try{cfg=JSON.parse(localStorage.getItem(LS)||'null')}catch(e){cfg=null}
 (function(){const m=location.hash.match(/api=([^&]+)&key=([^&]+)/);if(m){cfg={api:decodeURIComponent(m[1]),key:decodeURIComponent(m[2])};localStorage.setItem(LS,JSON.stringify(cfg));history.replaceState(null,'',location.pathname)}})();
-function api(fn,...args){
+function api(fn,...args){return apiT(45000,fn,...args)}
+function apiT(ms,fn,...args){
  if(!cfg)return Promise.reject(new Error('Die App ist noch nicht verbunden.'));
- const ac=window.AbortController?new AbortController():null,to=setTimeout(()=>ac&&ac.abort(),45000);
+ const ac=window.AbortController?new AbortController():null,to=setTimeout(()=>ac&&ac.abort(),ms);
  return fetch(cfg.api,{method:'POST',redirect:'follow',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:cfg.key,fn,args}),signal:ac?ac.signal:undefined})
   .catch(e=>{throw new Error(e&&e.name==='AbortError'?'Der Server antwortet nicht. Bitte noch einmal versuchen.':'Keine Verbindung zum Server.')})
   .finally(()=>clearTimeout(to))
@@ -157,32 +158,38 @@ V.heute=()=>{const from=ds(add(TODAY,-6)),wk=RATE.filter(x=>x.d>=from).length,ms
 function suppTile(){const open=S.supplements.filter(x=>suppNow(x)&&!suppOn(x));
  return card('w3 kpi supk','','<div class="lab">Supplements</div>'+(open.length?'<div class="sq">'+open.map(x=>'<button data-act="supp" data-id="'+esc(x.ID)+'" aria-label="'+esc(x.Name+' genommen')+'">'+esc(x.Kurz||x.Name.slice(0,2))+'</button>').join('')+'</div><div class="sub2">noch offen, antippen wenn genommen</div>':'<div class="num" style="display:flex;align-items:center;gap:8px;font-size:22px">'+ic('check',22)+'Alles genommen</div><div class="sub2">'+(suppStep('morgens')?'über „'+esc(suppStep('morgens').Schritt)+'“ in der Routine':'heute erledigt')+'</div>'))}
 /* ---------- Check-out ---------- */
-function coHtml(){const s=co.step,N=4,ab=rid('abend');let b='';
- if(s===0)b='<h2>Wie war dein Tag?</h2><div class="mrow"><div class="lab">Stimmung</div><div class="moods">'+[1,2,3,4,5].map(m=>'<button data-act="coMood" data-m="'+m+'" aria-pressed="'+(co.m===m)+'"><i class="mood" style="background:'+MC[m]+'"></i>'+ML[m]+'</button>').join('')+'</div></div>'+
+// Check-out-Tag: heute oder bis zu 6 Tage zurück (Nachtragen)
+let coDay=null;const CO_BACK=6;
+const coIsToday=()=>!coDay||coDay===TK;
+function coDayName(k){if(k===TK)return 'heute';if(k===ds(add(TODAY,-1)))return 'gestern';return WTL[pd(k).getDay()]}
+function coDays(){return '<div class="mrow"><div class="lab">Tag</div><div class="with cday">'+[...Array(CO_BACK+1)].map((_,i)=>{const k=ds(add(TODAY,-i)),d=pd(k);const has=!!(DAYS[k]&&DAYS[k].c);
+  return '<button class="act" data-act="coDay" data-k="'+k+'" aria-pressed="'+(k===(coDay||TK))+'">'+(i===0?'Heute':i===1?'Gestern':WT[d.getDay()]+' '+d.getDate()+'.'+(d.getMonth()+1)+'.')+(has?'<span class="cdok" aria-label="schon ausgecheckt">'+ic('check',11)+'</span>':'')+'</button>'}).join('')+'</div></div>'}
+function coHtml(){const s=co.step,N=4,ab=rid('abend'),td=coIsToday(),dn=coDayName(coDay||TK),am=td?'heute':dn==='gestern'?'gestern':'am '+dn;let b='';
+ if(s===0)b='<h2>'+(td?'Wie war dein Tag?':'Wie war '+(dn==='gestern'?'gestern':'dein '+dn)+'?')+'</h2>'+coDays()+'<div class="mrow"><div class="lab">Stimmung</div><div class="moods">'+[1,2,3,4,5].map(m=>'<button data-act="coMood" data-m="'+m+'" aria-pressed="'+(co.m===m)+'"><i class="mood" style="background:'+MC[m]+'"></i>'+ML[m]+'</button>').join('')+'</div></div>'+
   '<div class="mrow"><div class="lab">Energie</div><div class="moods e">'+[1,2,3,4,5].map(m=>'<button data-act="coEn" data-m="'+m+'" aria-pressed="'+(co.e===m)+'"><i class="mood" style="background:'+['','#3B4A47','#55706A','#6F968D','#8FC2B3','#BFE8DA'][m]+'"></i>'+['','leer','wenig','geht','gut','voll'][m]+'</button>').join('')+'</div></div>'+
   '<div class="mrow"><div class="lab">Zeit mit</div><div class="with">'+['Partner','Familie','Freunden','Nur für mich'].map(x=>'<button class="act" data-act="coWith" data-a="'+x+'" aria-pressed="'+co.w.includes(x)+'">'+x+'</button>').join('')+'</div></div>';
  if(s===1){const pm=(a,k)=>{const v=(co.r[a]||{})[k];return '<span class="pm">'+[-1,1].map(x=>'<button data-act="coRate" data-a="'+esc(a)+'" data-k="'+k+'" data-v="'+x+'" aria-pressed="'+(v===x)+'" aria-label="'+(k==='f'?'Freude ':'Energie ')+(x>0?'plus':'minus')+'" style="'+(v===x?'background:'+(x>0?'#86CFAE':'#A79BE8'):'')+'">'+(x>0?'+':'−')+'</button>').join('')+'</span>'};
-  b='<h2>Was war heute dabei?</h2><div class="s" style="color:#A9C9BF;margin:-14px 0 14px">Bewerte nur, was du willst. Antippen reicht auch. <button data-act="coCat" style="background:none;border:0;color:var(--mint);font-size:inherit;padding:0;text-decoration:underline">Liste bearbeiten</button></div><div class="agrid"><div class="arh"><span></span><span>Freude</span><span>Energie</span></div><div class="arh b2"><span></span><span>Freude</span><span>Energie</span></div>'+
+  b='<h2>Was war '+am+' dabei?</h2><div class="s" style="color:#A9C9BF;margin:-14px 0 14px">Bewerte nur, was du willst. Antippen reicht auch. <button data-act="coCat" style="background:none;border:0;color:var(--mint);font-size:inherit;padding:0;text-decoration:underline">Liste bearbeiten</button></div><div class="agrid"><div class="arh"><span></span><span>Freude</span><span>Energie</span></div><div class="arh b2"><span></span><span>Freude</span><span>Energie</span></div>'+
   AK.map(k=>'<div class="grp"><div class="gh"><i style="background:'+A[k].hex+'"></i>'+A[k].n+'</div><div>'+ACT[k].concat((co.extra[k]||[]).filter(x=>!ACT[k].includes(x))).map(a=>{const on=!!co.r[a];return '<div class="avr'+(on?' on':'')+'"><button class="nm" data-act="coSel" data-a="'+esc(a)+'"><span class="b">'+(on?ic('check',13):'')+'</span>'+esc(a)+'</button>'+pm(a,'f')+pm(a,'e')+'</div>'}).join('')+'</div></div>').join('')+'</div>'+
   '<div class="en en2" style="margin-top:8px"><input id="coin" placeholder="Etwas anderes? Einsprechen oder tippen" autocomplete="off" aria-label="Eigene Aktivität"><button class="mic" data-act="mic" aria-label="Einsprechen">'+ic('mic',22)+'</button></div>'}
- if(s===2)b='<h2>Zwei kurze Fragen</h2><div class="lab" style="color:#A9C9BF;margin-bottom:8px">Was war heute gut, auch wenn es klein war?</div><div class="en en2" style="margin-bottom:22px"><input id="cogood" placeholder="optional" autocomplete="off" aria-label="Was war gut" value="'+esc(co.gut||'')+'"><button class="mic" data-act="mic" data-t="cogood" aria-label="Einsprechen">'+ic('mic',22)+'</button></div><div class="lab" style="color:#A9C9BF;margin-bottom:8px">Was hat dich geärgert?</div><div class="en en2"><input id="cobad" placeholder="optional" autocomplete="off" aria-label="Was hat geärgert" value="'+esc(co.bad||'')+'"><button class="mic" data-act="mic" data-t="cobad" aria-label="Einsprechen">'+ic('mic',22)+'</button></div>';
- if(s===3)b='<div class="fin"><div class="ok">'+ic('check',40)+'</div><h2 style="margin-bottom:10px">Für heute ist alles getan.</h2><div class="s" style="color:#A9C9BF;margin-bottom:28px;max-width:30em;margin-left:auto;margin-right:auto;line-height:1.5">Was noch offen ist, liegt sicher in MINERVA. Du musst heute nicht mehr daran denken.</div>'+weekMoods(true)+'</div>';
+ if(s===2)b='<h2>Zwei kurze Fragen</h2><div class="lab" style="color:#A9C9BF;margin-bottom:8px">Was war '+am+' gut, auch wenn es klein war?</div><div class="en en2" style="margin-bottom:22px"><input id="cogood" placeholder="optional" autocomplete="off" aria-label="Was war gut" value="'+esc(co.gut||'')+'"><button class="mic" data-act="mic" data-t="cogood" aria-label="Einsprechen">'+ic('mic',22)+'</button></div><div class="lab" style="color:#A9C9BF;margin-bottom:8px">Was hat dich geärgert?</div><div class="en en2"><input id="cobad" placeholder="optional" autocomplete="off" aria-label="Was hat geärgert" value="'+esc(co.bad||'')+'"><button class="mic" data-act="mic" data-t="cobad" aria-label="Einsprechen">'+ic('mic',22)+'</button></div>';
+ if(s===3)b='<div class="fin"><div class="ok">'+ic('check',40)+'</div><h2 style="margin-bottom:10px">'+(td?'Für heute ist alles getan.':(dn==='gestern'?'Gestern':dn+', '+pd(coDay).getDate()+'.'+(pd(coDay).getMonth()+1)+'.')+' ist nachgetragen.')+'</h2><div class="s" style="color:#A9C9BF;margin-bottom:28px;max-width:30em;margin-left:auto;margin-right:auto;line-height:1.5">'+(td?'Was noch offen ist, liegt sicher in MINERVA. Du musst heute nicht mehr daran denken.':'Gut, dass es jetzt drinsteht. Es zählt genauso wie an dem Tag selbst.')+'</div>'+weekMoods(true)+'</div>';
  return '<div class="bar0"><div class="dots">'+[...Array(N)].map((_,i)=>'<i class="'+(i===s?'on':'')+'"></i>').join('')+'</div><span class="sp" style="flex:1"></span><a class="spot" href="'+esc(S.spotify||'https://open.spotify.com/')+'" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M7 9.5c3.5-1 7-.6 10 1M7.5 12.5c3-.8 5.8-.4 8.3.9M8 15.3c2.3-.5 4.5-.3 6.4.7" stroke="#1DB954" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>Schlaf-Playlist</a><button class="x" data-act="coClose" aria-label="Schließen" style="margin-left:8px">'+ic('x',20)+'</button></div>'+
   '<div class="ovw mo co">'+routPanel(ab,'Abendroutine')+
   '<div style="display:flex;flex-direction:column;min-height:0"><div class="bd"><div class="st'+(s===1?' wide':'')+'">'+b+'</div></div>'+
   '<div class="ft">'+(s>0&&s<3?'<button class="ghost" data-act="coBack">Zurück</button>':'<span></span>')+(s<2?'<button class="bigbtn" data-act="coNext">Weiter'+ic('arrow',20)+'</button>':s===2?'<button class="bigbtn" data-act="coNext">Tag abschließen'+ic('check',20)+'</button>':'<button class="bigbtn" data-act="coClose">Gute Nacht</button>')+'</div></div></div>'}
-function coSave(){const r={};Object.keys(co.r).forEach(a=>{const x=co.r[a];r[a]={f:x.f??null,e:x.e??null,b:actArea(a)}});
- const p={datum:TK,stimmung:co.m||0,energie:co.e||0,zeitMit:co.w,gut:co.gut||'',geaergert:co.bad||'',r};
+function coSave(){const D=coDay||TK,r={};Object.keys(co.r).forEach(a=>{const x=co.r[a];r[a]={f:x.f??null,e:x.e??null,b:actArea(a)}});
+ const p={datum:D,stimmung:co.m||0,energie:co.e||0,zeitMit:co.w,gut:co.gut||'',geaergert:co.bad||'',r};
  // sofort lokal übernehmen
- S.checkouts=S.checkouts.filter(c=>c.Datum!==TK).concat([{Datum:TK,Stimmung:p.stimmung,Energie:p.energie,ZeitMit:p.zeitMit,Gut:p.gut,Geaergert:p.geaergert}]);
- S.bewertungen=S.bewertungen.filter(b=>!(b.Datum===TK&&b.Q==='checkout')).concat(Object.keys(r).map(a=>({Datum:TK,A:a,B:r[a].b,F:r[a].f,E:r[a].e,Q:'checkout'})));
+ S.checkouts=S.checkouts.filter(c=>c.Datum!==D).concat([{Datum:D,Stimmung:p.stimmung,Energie:p.energie,ZeitMit:p.zeitMit,Gut:p.gut,Geaergert:p.geaergert}]);
+ S.bewertungen=S.bewertungen.filter(b=>!(b.Datum===D&&b.Q==='checkout')).concat(Object.keys(r).map(a=>({Datum:D,A:a,B:r[a].b,F:r[a].f,E:r[a].e,Q:'checkout'})));
  Object.keys(r).forEach(a=>{if(!S.aktivitaeten.some(x=>x.Name===a))S.aktivitaeten.push({ID:'neu',Name:a,Bereich:r[a].b})});
  derive();cacheBoot();send('v6Checkout',p)}
-function openCo(){ovm='co';const c=DAYS[TK]&&DAYS[TK].c;
+function openCo(day){ovm='co';const D=coDay=day||TK,c=DAYS[D]&&DAYS[D].c;
  co={step:0,_l:-1,m:c?c.Stimmung:0,e:c?c.Energie:0,w:c?c.ZeitMit.slice():[],gut:c?c.Gut:'',bad:c?c.Geaergert:'',r:{},extra:{}};
- RATE.filter(x=>x.d===TK&&x.q==='checkout').forEach(x=>{co.r[x.a]={f:x.f==null?undefined:x.f,e:x.e==null?undefined:x.e};if(!ACT[x.b]||!ACT[x.b].includes(x.a))(co.extra[x.b]=co.extra[x.b]||[]).push(x.a)});
+ RATE.filter(x=>x.d===D&&x.q==='checkout').forEach(x=>{co.r[x.a]={f:x.f==null?undefined:x.f,e:x.e==null?undefined:x.e};if(!ACT[x.b]||!ACT[x.b].includes(x.a))(co.extra[x.b]=co.extra[x.b]||[]).push(x.a)});
  // Was über „Kopf leeren“ als geschafft kam, ist schon angetippt
- RATE.filter(x=>x.d===TK&&x.q==='kopf').forEach(x=>{if(!co.r[x.a])co.r[x.a]={}});
+ RATE.filter(x=>x.d===D&&x.q==='kopf').forEach(x=>{if(!co.r[x.a])co.r[x.a]={}});
  coRender();$('ov').classList.add('on')}
 const SYN=[[/wander|spazier/,'Wandern / Spazieren'],[/gym|training|fitness|trainier/,'Training'],[/lauf|joggen|gelaufen/,'Laufen'],[/rad gefahren|fahrrad|radfahr/,'Fahrrad'],[/zock|gespielt|playstation|ps5/,'Zocken'],[/serie/,'Serie'],[/film/,'Film'],[/kino/,'Kino'],[/gelesen|lesen|buch/,'Lesen'],[/sauna/,'Sauna'],[/putz/,'Putzen'],[/wäsche|gewaschen/,'Wäsche'],[/aufgeräumt|aufräum/,'Aufräumen'],[/eingekauft|einkaufen/,'Einkaufen'],[/gekocht|kochen/,'Kochen'],[/mails/,'Mails'],[/meeting/,'Meetings'],[/telefon|angerufen/,'Telefonat'],[/date\b/,'Date']];
 const allAct=()=>AK.flatMap(k=>ACT[k]);
@@ -242,7 +249,7 @@ V.routinen=()=>{const nMin=S.steps.filter(x=>x.Minimum).length;
  card('w12','Gewohnheit andocken','<div class="stack"><span>Nach</span><select id="anc" aria-label="Anker">'+S.routines.flatMap(r=>S.sections.filter(s=>s.RoutineID===r.ID).flatMap(s=>S.steps.filter(x=>x.AbschnittID===s.ID))).map(x=>'<option value="'+esc(x.ID)+'">'+esc(x.Schritt)+'</option>').join('')+'</select><span>mache ich</span><input id="newh" placeholder="z. B. 5 Minuten lesen" aria-label="Neue Gewohnheit"><button class="btn p" data-act="stack" style="min-height:44px">Andocken</button></div><div class="s" style="margin-top:10px">Häkchen gelten für heute und sind morgen früh ab 4 Uhr wieder frei.</div>')+'</div>'};
 
 /* ---------- Gesundheit ---------- */
-V.gesundheit=()=>{const SD=S.supplements.filter(suppDue),sd=SD.filter(suppOn).length,mon=TK.slice(0,7);
+V.gesundheit=()=>{const mon=TK.slice(0,7);
  const months=[...Array(6)].map((_,i)=>{const d=new Date(TODAY.getFullYear(),TODAY.getMonth()-5+i-gOff,1);return ds(d).slice(0,7)});
  const earliest=TR?Object.keys(TR.monate).concat(Object.keys(TR.rad)).sort()[0]:null,canBack=earliest&&earliest<months[0];
  const nav='<span class="seg sm" style="margin:0 0 0 auto"><button data-act="gOff" data-v="1" aria-label="Frühere Monate"'+(canBack?'':' disabled style="opacity:.35"')+'>‹</button><button data-act="gOff" data-v="-1" aria-label="Spätere Monate"'+(gOff>0?'':' disabled style="opacity:.35"')+'>›</button></span>';
@@ -251,7 +258,6 @@ V.gesundheit=()=>{const SD=S.supplements.filter(suppDue),sd=SD.filter(suppOn).le
  const w=TR?TR.wochen.filter(x=>x.ruhepuls||x.schlaf).slice(-8):[],lw=w[w.length-1],gw=TR?TR.gewicht.slice().sort((a,b)=>a.d<b.d?-1:1):[],lg=gw[gw.length-1],fg=gw[0];
  const bars=(arr,key,mx,col,fmt)=>'<div class="mbar">'+arr.map(x=>'<div data-tip="'+MO[+x.m.slice(5)-1]+': '+fmt(x[key])+'"><span><i style="height:'+(x[key]/mx*100)+'%;background:'+(x.m===months[5]?col:col+'88')+'"></i></span>'+MO[+x.m.slice(5)-1].slice(0,3)+'</div>').join('')+'</div>';
  return head('Gesundheit','')+'<div class="g">'+
- card('w12','<span style="display:flex;align-items:center;gap:10px;width:100%">Supplements<span class="s" style="margin-left:auto;color:#A9C9BF;font-weight:400">'+sd+' von '+SD.length+' heute</span></span>','<div class="bar" style="margin:4px 0 16px"><i style="width:'+(SD.length?sd/SD.length*100:0)+'%"></i></div><div class="sup">'+S.supplements.map(x=>'<button class="'+(suppOn(x)?'on':'')+'" data-act="supp" data-id="'+esc(x.ID)+'"'+(suppDue(x)?'':' style="opacity:.45"')+'><span class="b">'+(suppOn(x)?ic('check',16):'')+'</span><div><b>'+esc(x.Name)+'</b><br><span>'+esc(x.Zeit)+' · '+esc(x.Dosis)+'</span>'+(x.Hinweis?'<br><span>'+esc(x.Hinweis)+'</span>':'')+'</div></button>').join('')+'</div>',null,'dk')+
  (!TR?card('w12','Bewegung',empty('Trainingsdaten werden geladen …')):TR.fehler?card('w12','Bewegung',empty(esc(TR.fehler)+'<br>Einmal im Skript-Editor <b>v6Einrichten</b> ausführen, dann klappt der Zugriff.')):
  card('w6','<span style="display:flex;align-items:center;width:100%;gap:10px">Training je Monat'+nav+'</span>',bars(tm,'t',mxT,'#0C2B25',v=>v+' Trainings')+'<div class="s" style="margin-top:8px">'+(TR.letztes?'Letzte Einheit: '+pd(TR.letztes).getDate()+'. '+MO[pd(TR.letztes).getMonth()]:'Noch keine Einheiten')+' · aus dem Training-Sheet</div>')+
  card('w6','Fahrrad je Monat',bars(tm,'km',mxK,'#14A3A0',v=>de(v,1)+' km')+'<div class="s" style="margin-top:8px">Garmin-Aktivitäten mit „Rad“</div>')+
@@ -319,7 +325,7 @@ function doDump(v){dumpItems=parseDump(v);dumpBusy=true;$('sheet').innerHTML=dum
 /* ---------- Rendern ---------- */
 const NAV=[['heute','Heute','grid'],['rueckblick','Rückblick','wave'],['aufgaben','Aufgaben','tasks'],['kalender','Kalender','cal'],
  ['gesundheit','Gesundheit','pulse'],['finanzen','Finanzen','wallet'],['ziele','Ziele & Träume','flag'],['menschen','Menschen','users'],['freizeit','Freizeit','play'],
- ['zuhause','Zuhause','home'],['kueche','Küche','pot'],['packliste','Packliste','bag'],['chronik','Chronik','book'],['kompass','ADHS-Kompass','compass'],['sep'],['routinen','Routinen','repeat'],['einstellungen','Einstellungen','gear']];
+ ['zuhause','Zuhause','home'],['kueche','Küche','pot'],['packliste','Packliste','bag'],['chronik','Chronik','book'],['importe','Importe','up'],['kompass','ADHS-Kompass','compass'],['sep'],['routinen','Routinen','repeat'],['einstellungen','Einstellungen','gear']];
 function renderRail(){$('rail').style.display='';$('rail').innerHTML='<div class="lg" aria-hidden="true">M</div>'+NAV.map(n=>n[0]==='sep'?'<span class="sep"></span>':'<button class="nav" data-go="'+n[0]+'" aria-label="'+n[1]+'" data-label="'+n[1]+'"'+(route===n[0]?' aria-current="page"':'')+(OLD[n[0]]?' style="opacity:.6"':'')+'>'+ic(n[2])+'</button>').join('');
  const a=$('rail').querySelector('[aria-current]');if(a&&innerWidth<1100)a.scrollIntoView({inline:'center',block:'nearest'})}
 function render(anim){if(!S)return;renderRail();$('main').innerHTML=(V[route]||V.heute)();if(anim&&!RM)document.querySelectorAll('main .c').forEach((c,i)=>{c.classList.add('ent');c.style.animationDelay=(i*35)+'ms'});if(anim)countUp()}
@@ -354,6 +360,7 @@ document.addEventListener('click',e=>{
  if(a==='coClose'){$('ov').classList.remove('on');render(false)}
  if(a==='coNext'){if(co.step===1){const v=$('coin').value.trim();if(v)addCo(v)}if(co.step===2){co.gut=$('cogood').value.trim();co.bad=$('cobad').value.trim();coSave()}co.step++;coRender()}
  if(a==='coBack'){if(co.step===2){co.gut=$('cogood').value.trim();co.bad=$('cobad').value.trim()}co.step--;coRender()}
+ if(a==='coDay'){if(b.dataset.k!==coDay)openCo(b.dataset.k);return}
  if(a==='coMood'){co.m=+b.dataset.m;coRender()}
  if(a==='coEn'){co.e=+b.dataset.m;coRender()}
  if(a==='coSel'){const x=b.dataset.a;co.r[x]?delete co.r[x]:co.r[x]={};coRender()}
