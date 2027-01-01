@@ -5,7 +5,7 @@ let BU=null,buT=0,buBusy=false,buErr='';
 try{BU=JSON.parse(localStorage.getItem(LSBU)||'null')}catch(e){BU=null}
 const bu=r=>({id:r[0],d:r[1],k:r[2],a:r[3],n:r[4],z:r[5],c:r[6],q:r[7]||''});
 function buLoad(force){if(buBusy||(!force&&buT&&Date.now()-buT<6e5))return;buBusy=true;
- apiT(120000,'v6Buchungen').then(r=>{BU=r;buT=Date.now();buErr='';try{localStorage.setItem(LSBU,JSON.stringify(r))}catch(e){}if(['finanzen','importe'].includes(route))render(false)})
+ apiT(120000,'v6Buchungen').then(r=>{BU=r;buT=Date.now();buErr='';try{localStorage.setItem(LSBU,JSON.stringify(r))}catch(e){}if(['finanzen','importe','monat'].includes(route))render(false)})
   .catch(e=>{buErr=e.message;buT=Date.now();if(route==='finanzen')render(false)}).finally(()=>buBusy=false)}
 
 const TOPF={
