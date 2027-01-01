@@ -67,16 +67,33 @@ function finSave(){const mon=$('fk_mon').value,w={};['Depot','AVD','Tagesgeld','
 let MW=null;
 const mGap=(a,b)=>{const n=Math.abs(mDiff(a,b));return n>=24?Math.round(n/12)+' Jahre':n===1?'1 Monat':n+' Monate'};
 const monDue=()=>TODAY.getDate()<=10&&!S.lebensrad.some(x=>x.Monat===prevMon());
-V.monat=()=>{finLoad();const pm=prevMon(),saved=S.lebensrad.filter(x=>x.Monat===pm);
+V.monat=()=>{finLoad();buLoad();const pm=prevMon(),saved=S.lebensrad.filter(x=>x.Monat===pm);
  if(!MW||MW.m!==pm){MW={m:pm,v:{}};AK.forEach(k=>{const s=saved.find(x=>x.Bereich===k);MW.v[k]=s?s.Wert:wheelSuggest(k,pm).v})}
  const K=(FIN&&FIN.konten)||[],finDone=K.some(x=>x.Monat===pm),gdone=TR&&TR.letztes&&TR.letztes.slice(0,7)>=pm;
  const step=(n,done,t)=>'<span style="display:flex;align-items:center;gap:10px"><span class="ico" style="'+(done?'background:#DFF3EA;color:#0E6B57':'')+'">'+(done?ic('check',16):'<b style="font-size:14px">'+n+'</b>')+'</span>'+t+'</span>';
  return head('Monats-Check-in · '+monName(pm),'')+'<div class="g">'+
-  card('w12','','<div class="s" style="line-height:1.6;font-size:15px;color:var(--ink-2)">Einmal im Monat, etwa 5 Minuten: Lebensrad bestätigen, Kontostände eintragen und die Gesundheitsdaten hochladen. Mehr nicht.</div>')+
-  card('w12',step(1,saved.length>0,'Lebensrad für '+monName(pm)),'<div class="sl">'+RAD.map(k=>{const g=wheelSuggest(k,pm);return '<label for="mw_'+k+'">'+dot(k)+' '+A[k].n+'<span class="wl" id="mwl_'+k+'">'+WL[MW.v[k]]+' · Vorschlag '+g.v+(g.s?' aus Notgroschen und Vermögensplan':' aus '+g.n+' Einträgen')+(g.n?', Freude/Energie Ø '+(g.q>=0?'+':'−')+de(Math.abs(g.q),1):'')+'</span></label><b id="mwv_'+k+'">'+MW.v[k]+'</b><input type="range" id="mw_'+k+'" min="1" max="10" value="'+MW.v[k]+'">'}).join('')+'</div><div class="stack" style="margin-top:14px"><button class="btn p" data-act="m.wheel" style="min-height:44px">'+(saved.length?'Lebensrad aktualisieren':'Lebensrad bestätigen')+'</button><span class="s">'+(saved.length?'Schon gespeichert. Du kannst es noch ändern.':'Die Vorschläge kommen aus deinen Einträgen. Schieb, was sich anders anfühlt.')+'</span></div>')+
-  card('w12',step(2,finDone,'Kontostände Ende '+monName(pm)),!FIN?empty('wird geladen …'):FIN.fehler?empty(esc(FIN.fehler)):finForm(pm))+
-  card('w12',step(3,gdone,'Gesundheitsdaten hochladen'),garminHow())+
+  card('w12','','<div class="s" style="line-height:1.6;font-size:15px;color:var(--ink-2)">Einmal im Monat, etwa 5 Minuten: Dateien hochladen, Lebensrad bestätigen, Kontostände eintragen. Mehr nicht.</div>')+
+  card('w12',step(1,monImpDone(pm),'Dateien für '+monName(pm)+' hochladen'),monImport(pm))+
+  card('w12',step(2,saved.length>0,'Lebensrad für '+monName(pm)),'<div class="sl">'+RAD.map(k=>{const g=wheelSuggest(k,pm);return '<label for="mw_'+k+'">'+dot(k)+' '+A[k].n+'<span class="wl" id="mwl_'+k+'">'+WL[MW.v[k]]+' · Vorschlag '+g.v+(g.s?' aus Notgroschen und Vermögensplan':' aus '+g.n+' Einträgen')+(g.n?', Freude/Energie Ø '+(g.q>=0?'+':'−')+de(Math.abs(g.q),1):'')+'</span></label><b id="mwv_'+k+'">'+MW.v[k]+'</b><input type="range" id="mw_'+k+'" min="1" max="10" value="'+MW.v[k]+'">'}).join('')+'</div><div class="stack" style="margin-top:14px"><button class="btn p" data-act="m.wheel" style="min-height:44px">'+(saved.length?'Lebensrad aktualisieren':'Lebensrad bestätigen')+'</button><span class="s">'+(saved.length?'Schon gespeichert. Du kannst es noch ändern.':'Die Vorschläge kommen aus deinen Einträgen. Schieb, was sich anders anfühlt.')+'</span></div>')+
+  card('w12',step(3,finDone,'Kontostände Ende '+monName(pm)),!FIN?empty('wird geladen …'):FIN.fehler?empty(esc(FIN.fehler)):finForm(pm))+
  '</div>'};
+/** Was für den Monat schon da ist: Bank und PayPal aus den Buchungen, Training aus dem Training-Sheet. */
+function monStand(pm){const [yy,mm]=pm.split('-').map(Number),spaet=ds(new Date(yy,mm,0-7)),last=k=>(BU||[]).filter(r=>r[2]===k).reduce((m,r)=>r[1]>m?r[1]:m,'');
+ const g=last('Girokonto'),p=last('PayPal'),t=TR&&TR.letztes||'',gd=IMP.find(x=>x.ok&&/Garmin/.test(x.was)&&new Date(x.t).toISOString().slice(0,7)>pm);
+ const offen=(BU||[]).filter(r=>r[6]==='Noch zuordnen'&&r[1].slice(0,7)===pm).length,alle=(BU||[]).filter(r=>r[6]==='Noch zuordnen').length;
+ return {bank:g,pp:p,tr:t,gar:gd,ok:{bank:g>=spaet,pp:p>=spaet,tr:t>=spaet,gar:!!gd},offen,alle}}
+const monImpDone=pm=>{if(!BU)return false;const s=monStand(pm);return s.ok.bank&&s.ok.pp&&s.ok.tr};
+function monImport(pm){const s=monStand(pm),fd=d=>d?'Daten bis '+pd(d).toLocaleDateString('de-DE'):'noch nichts da';
+ const row=(ok,t,sub,how)=>li(icb(ok?'check':'up',ok?'#DFF3EA':''),t,ok?sub:how+(sub?' · '+sub:''),'');
+ return '<div style="display:flex;flex-direction:column;gap:14px">'+impZone()+
+  '<ul class="ls">'+(!BU?li(icb('repeat'),buErr?'Buchungen nicht lesbar':'Buchungen werden geladen …',buErr||'',''):
+   row(s.ok.bank,'DKB Girokonto',fd(s.bank),'DKB › Umsätze › Zeitraum '+monName(pm)+' › CSV')+
+   row(s.ok.pp,'PayPal',fd(s.pp),'PayPal › Aktivitäten › Herunterladen › CSV'))+
+   row(s.ok.tr,'GymRun',TR?fd(s.tr):'wird geladen …','in GymRun die Trainings als CSV exportieren')+
+   row(s.ok.gar,'Garmin',s.gar?'hochgeladen am '+new Date(s.gar.t).toLocaleDateString('de-DE'):'','Garmin Connect › Aktivitäten und Berichte, Zeitraum 4 Wochen, CSV')+'</ul>'+
+  (IMP.length?'<details class="pf"><summary>Zuletzt importiert</summary><div>'+impList(6)+'</div></details>':'')+
+  (BU&&s.alle?'<div class="stack" style="align-items:center"><span class="s" style="flex:1;line-height:1.5">'+(s.offen?'<b>'+s.offen+'</b> Buchungen aus '+monName(pm)+' sind noch keiner Kategorie zugeordnet'+(s.alle>s.offen?' ('+s.alle+' insgesamt)':'')+'.':s.alle+' ältere Buchungen sind noch keiner Kategorie zugeordnet.')+'</span><button class="btn" data-go="finanzen" style="min-height:44px">Zuordnen</button></div>':'')+
+  '<div class="s" style="line-height:1.5">Die App erkennt jede Datei selbst und legt sie im Drive unter Importe ab. Bank, PayPal und GymRun liest sie sofort ein. Garmin trägt Claude ins Training-Sheet ein, wenn du im Projekt Bescheid sagst.</div></div>'}
 function garminHow(){return '<ol class="how"><li>Auf dem Laptop <a href="https://connect.garmin.com/modern/activities" target="_blank" rel="noopener">Garmin Connect › Aktivitäten</a> öffnen, bis zum letzten Export nach unten scrollen und oben rechts <b>CSV exportieren</b>.</li><li>Unter <b>Berichte</b> nacheinander <b>Schlaf</b>, <b>Ruheherzfrequenz</b>, <b>Body Battery</b> und <b>Gewicht</b> öffnen, Zeitraum <b>4 Wochen</b>, oben rechts exportieren. Body Battery speichert Garmin nur 4 Wochen.</li><li>In GymRun die Trainings als CSV exportieren.</li><li>Alle Dateien in den <a href="https://drive.google.com/drive/folders/1G5B69aZm0O41yZPlZs9trpICq0pxxl_f" target="_blank" rel="noopener">Ordner Importe</a> legen und Claude im MINERVA-Projekt Bescheid sagen. Claude trägt sie ins Training-Sheet ein.</li></ol>'+(TR&&TR.letztes?'<div class="s" style="margin-top:8px">Daten bisher bis '+pd(TR.letztes).toLocaleDateString('de-DE')+'.</div>':'')}
 function monWheelSave(){const pm=MW.m;S.lebensrad=S.lebensrad.filter(x=>x.Monat!==pm).concat(AK.map(b=>({Monat:pm,Bereich:b,Wert:MW.v[b]})));derive();cacheBoot();render(false);toast('Lebensrad für '+monName(pm)+' gespeichert');send('v6Lebensrad',pm,MW.v)}
 
@@ -96,7 +113,7 @@ delete OLD.finanzen;
 const LSO='minerva6.alt';
 let OD=null;try{OD=JSON.parse(localStorage.getItem(LSO)||'null')}catch(e){OD=null}
 let odBusy=false;
-const OD_ROUTES=['packliste','kueche','menschen','chronik','ziele','zuhause','freizeit'];
+const OD_ROUTES=['aufgaben','packliste','kueche','menschen','chronik','ziele','zuhause','freizeit'];
 function odLoad(force){if(odBusy||(!force&&OD&&OD._t&&Date.now()-OD._t<3e5))return;odBusy=true;
  api('getBootstrap').then(d=>{OD=d;OD._t=Date.now();odSave();if(OD_ROUTES.includes(route))render(false)}).catch(e=>{if(!OD&&OD_ROUTES.includes(route))$('main').innerHTML=head('Laden','')+'<div class="g">'+card('w12','',empty(esc(e.message)))+'</div>'}).finally(()=>odBusy=false)}
 function odSave(){try{localStorage.setItem(LSO,JSON.stringify(OD))}catch(e){}}
@@ -139,15 +156,23 @@ function packForm(it){const J=OD.janus;form(it?'Gegenstand bearbeiten':'Neuer Ge
   return it?oc('packUpdateItem',it.ID,{name:v.name,kategorie:v.kategorie,tags:v.tags}):oc('packAddItem',{name:v.name,kategorie:v.kategorie,tags:v.tags})},
  it?'<button class="btn" data-act="p.del" data-id="'+esc(it.ID)+'" style="margin-top:6px">Gegenstand löschen</button>':'')}
 
+/** Einkaufsliste + Wagen, steht in Aufgaben und in der Küche. */
+function einkaufCards(){if(!OD)return card('w12','Einkaufsliste',empty('Wird geladen …'));const Vd=OD.vesta;
+ const open=Vd.items.filter(i=>!i.ImWagen),cart=Vd.items.filter(i=>i.ImWagen),cats=Vd.cats.some(c=>c.ID==='sonstiges')?Vd.cats:Vd.cats.concat([{ID:'sonstiges',Name:'Sonstiges'}]);
+ const grp=cats.map(c=>{const it=open.filter(i=>(i.KategorieID||'sonstiges')===c.ID||(c.ID==='sonstiges'&&!Vd.cats.some(k=>k.ID===i.KategorieID)));return it.length?'<div class="sec">'+esc(c.Name)+'</div><ul class="ls">'+it.map(i=>li(ck(0,'k.tog','data-id="'+esc(i.ID)+'"',i.Artikel),i.Artikel,i.Quelle&&/^rz:/.test(i.Quelle)?(Vd.rezepte.find(r=>r.ID===i.Quelle.split(':')[1])||{}).Titel||'':'','<button class="ed" data-act="k.del" data-id="'+esc(i.ID)+'" aria-label="'+esc(i.Artikel)+' entfernen">'+ic('x',16)+'</button>')).join('')+'</ul>':''}).join('');
+ return card('w8','Einkaufsliste'+(open.length?' <span class="s" style="font-weight:400;margin-left:6px">'+open.length+'</span>':''),'<div class="stack" style="margin-bottom:6px"><input id="kneu" placeholder="Was fehlt?" aria-label="Neuer Artikel" style="flex:1;min-width:0"><select id="kkat" aria-label="Kategorie">'+cats.map(c=>'<option value="'+esc(c.ID)+'">'+esc(c.Name)+'</option>').join('')+'</select><button class="btn p" data-act="k.add" style="min-height:44px">Dazu</button></div>'+(grp||empty('Alles da. Die Liste ist leer.')))+
+  card('w4','Im Wagen'+(cart.length?' <span class="s" style="font-weight:400;margin-left:6px">'+cart.length+'</span>':''),cart.length?'<ul class="ls">'+cart.map(i=>li(ck(1,'k.tog','data-id="'+esc(i.ID)+'"',i.Artikel),i.Artikel,'','','dn')).join('')+'</ul><button class="btn p" data-act="k.fin" style="margin-top:12px;min-height:44px">Einkauf abschließen</button><div class="s" style="margin-top:8px">Entfernt alles im Wagen, Offenes bleibt.</div>':empty('Abhaken, was im Wagen liegt.'))}
+/* Aufgaben und Einkauf auf einer Seite */
+V.aufgaben=()=>{odLoad();return head('Aufgaben & Einkauf','<button class="cta l" data-act="old">Alle Funktionen</button>')+'<div class="g">'+
+ [['heute','Heute & überfällig'],['woche','Nächste 7 Tage'],['lang','Später & ohne Datum']].map(g=>{const t=tasksBy(g[0]);return card('w4',g[1],t.length?'<ul class="ls">'+t.map(x=>li(ck(0,'task','data-id="'+esc(x.ID)+'"',x.Titel),x.Titel,x.Faellig&&/^\d{4}/.test(x.Faellig)?pd(x.Faellig).toLocaleDateString('de-DE'):'',x.Faellig&&x.Faellig<TK?'<span class="pl li">überfällig</span>':'')).join('')+'</ul>':empty('Nichts.'))}).join('')+
+ card('w12','Neue Aufgabe','<div class="stack"><input id="newt" placeholder="Was ist zu tun?" aria-label="Neue Aufgabe" style="flex:1"><input id="newd" type="date" aria-label="Fällig am"><button class="btn p" data-act="taskAdd" style="min-height:44px">Anlegen</button></div>')+
+ einkaufCards()+'</div>'};
 /* ---------- Küche: Einkauf + Rezepte ---------- */
-let kTab=localStorage.getItem('minerva6.kueche')||'einkauf',kQ='',kKat='',kRz=null;
+let kTab=localStorage.getItem('minerva6.kueche')||'rezepte',kQ='',kKat='',kRz=null;
 V.kueche=()=>{odLoad();if(!OD)return odWait('Küche');const Vd=OD.vesta;
  const tabs='<div class="seg sm" style="margin:0">'+[['einkauf','Einkauf'],['rezepte','Rezepte']].map(x=>'<button data-act="k.tab" data-t="'+x[0]+'" aria-pressed="'+(kTab===x[0])+'">'+x[1]+'</button>').join('')+'</div>';
  if(kRz){const r=Vd.rezepte.find(x=>x.ID===kRz);if(r)return rezeptView(r,tabs)}
- if(kTab==='einkauf'){const open=Vd.items.filter(i=>!i.ImWagen),cart=Vd.items.filter(i=>i.ImWagen),cats=Vd.cats.some(c=>c.ID==='sonstiges')?Vd.cats:Vd.cats.concat([{ID:'sonstiges',Name:'Sonstiges'}]);
-  const grp=cats.map(c=>{const it=open.filter(i=>(i.KategorieID||'sonstiges')===c.ID||(c.ID==='sonstiges'&&!Vd.cats.some(k=>k.ID===i.KategorieID)));return it.length?'<div class="sec">'+esc(c.Name)+'</div><ul class="ls">'+it.map(i=>li(ck(0,'k.tog','data-id="'+esc(i.ID)+'"',i.Artikel),i.Artikel,i.Quelle&&/^rz:/.test(i.Quelle)?(Vd.rezepte.find(r=>r.ID===i.Quelle.split(':')[1])||{}).Titel||'':'','<button class="ed" data-act="k.del" data-id="'+esc(i.ID)+'" aria-label="'+esc(i.Artikel)+' entfernen">'+ic('x',16)+'</button>')).join('')+'</ul>':''}).join('');
-  return head('Küche',tabs)+'<div class="g">'+card('w8','Einkaufsliste','<div class="stack" style="margin-bottom:6px"><input id="kneu" placeholder="Was fehlt?" aria-label="Neuer Artikel" style="flex:1;min-width:0"><select id="kkat" aria-label="Kategorie">'+cats.map(c=>'<option value="'+esc(c.ID)+'">'+esc(c.Name)+'</option>').join('')+'</select><button class="btn p" data-act="k.add" style="min-height:44px">Dazu</button></div>'+(grp||empty('Alles da. Die Liste ist leer.')))+
-   card('w4','Im Wagen'+(cart.length?' <span class="s" style="font-weight:400;margin-left:6px">'+cart.length+'</span>':''),cart.length?'<ul class="ls">'+cart.map(i=>li(ck(1,'k.tog','data-id="'+esc(i.ID)+'"',i.Artikel),i.Artikel,'','','dn')).join('')+'</ul><button class="btn p" data-act="k.fin" style="margin-top:12px;min-height:44px">Einkauf abschließen</button><div class="s" style="margin-top:8px">Entfernt alles im Wagen, Offenes bleibt.</div>':empty('Abhaken, was im Wagen liegt.'))+'</div>'}
+ if(kTab==='einkauf')return head('Küche',tabs)+'<div class="g">'+einkaufCards()+'</div>';
  const kats=[...new Set(Vd.rezepte.map(r=>r.Kategorie).filter(String))];const q=kQ.toLowerCase();
  const list=Vd.rezepte.filter(r=>(!kKat||r.Kategorie===kKat)&&(!q||(r.Titel+' '+r.Untertitel+' '+r.Zutaten.join(' ')+' '+r.Tags.join(' ')).toLowerCase().includes(q))).sort((a,b)=>String(a.Titel).localeCompare(String(b.Titel),'de'));
  return head('Küche',tabs+'<button class="cta l" data-act="k.sync">'+ic('book',18)+'Kochbuch abgleichen</button>')+'<div class="g">'+
@@ -210,12 +235,25 @@ V.chronik=()=>{odLoad();if(!OD)return odWait('Chronik');const C=OD.clio,ys=[...n
 function chronikForm(e){const C=OD.clio;form(e?'Eintrag bearbeiten':'Neuer Eintrag',[{k:'titel',l:'Was war?',v:e&&e.Titel},{k:'datum',l:'Wann?',h:'JJJJ, JJJJ-MM oder JJJJ-MM-TT',v:e?e.Datum:TK},{k:'kategorie',l:'Art',t:'sel',o:C.kategorien.map(k=>[k.ID,k.Name]),v:e?e.Kategorie:(C.kategorien[0]||{}).ID},{k:'ort',l:'Ort',v:e&&e.Ort},{k:'beschreibung',l:'Beschreibung',t:'area',v:e&&e.Beschreibung}],
  v=>oc('clioSave',Object.assign({id:e?e.ID:null,details:e?e.Details:{},datumBis:e?e.DatumBis:''},v)),e&&e.Fotos.length?'<div class="s">Fotos bearbeitest du vorerst in der bisherigen App.</div>':'')}
 
-/* ---------- Zuhause (Wohnideen, Pflegeguide) ---------- */
-V.zuhause=()=>{odLoad();if(!OD)return odWait('Zuhause');const Vd=OD.vesta,W=Vd.wohnideen,K=[...new Set(Vd.wissen.map(w=>w.Kategorie))];
- const st={idee:'Idee',geplant:'Geplant',erledigt:'Erledigt'};
- return head('Zuhause','<button class="cta l" data-act="w.add">'+ic('home',18)+'Wohnidee</button>')+'<div class="g">'+
-  ['idee','geplant','erledigt'].map(s=>{const a=W.filter(w=>w.Status===s);return card('w4',st[s]+' <span class="s" style="font-weight:400;margin-left:6px">'+a.length+'</span>',a.length?'<ul class="ls">'+a.map(w=>li(icb('home'),w.Titel,[w.Raum,w.Kosten].filter(String).join(' · '),'<button class="ed" data-act="w.edit" data-id="'+esc(w.ID)+'" aria-label="Bearbeiten">'+ic('pen',16)+'</button>',s==='erledigt'?'dn':'')).join('')+'</ul>':empty(s==='idee'?'Noch keine Ideen.':'Nichts.'))}).join('')+
-  card('w12','Pflegeguide',K.length?K.map(k=>'<div class="sec">'+esc(k)+'</div>'+Vd.wissen.filter(w=>w.Kategorie===k).map(w=>'<details class="pf"><summary>'+esc(w.Titel)+'</summary><div>'+esc(w.Inhalt)+'</div></details>').join('')).join(''):empty('Noch nichts im Pflegeguide.'))+'</div>'};
+/* ---------- Zuhause: nützliches Wissen (Blatt Pflege_Wissen). Wohnideen bleiben im Sheet, stehen hier nicht mehr. ---------- */
+let zQ='';
+const ZK=['Wäsche','Flecken','Geräte','Putzen','Pflanzen','Küche','Verträge & Zähler','Allgemein'];
+V.zuhause=()=>{odLoad();if(!OD)return odWait('Zuhause');const Wi=OD.vesta.wissen,q=zQ.toLowerCase();
+ const hit=Wi.filter(w=>!q||(w.Titel+' '+w.Kategorie+' '+w.Inhalt).toLowerCase().includes(q));
+ const K=[...new Set(hit.map(w=>w.Kategorie))].sort((a,b)=>(ZK.indexOf(a)+99)%99-(ZK.indexOf(b)+99)%99||a.localeCompare(b,'de'));
+ const one=w=>'<details class="pf"'+(q?' open':'')+'><summary>'+esc(w.Titel)+'</summary><div style="white-space:pre-line">'+esc(w.Inhalt)+'<div style="margin-top:10px"><button class="btn" data-act="zw.edit" data-id="'+esc(w.ID)+'" style="min-height:40px">'+ic('pen',15)+' Bearbeiten</button></div></div></details>';
+ return head('Zuhause','<button class="cta l" data-act="zw.add">'+ic('home',18)+'Merken</button>')+'<div class="g">'+
+  card('w12','','<div class="stack"><input id="zq" value="'+esc(zQ)+'" placeholder="Suchen, z. B. Handtücher, Entkalken, Zählerstand" aria-label="Wissen durchsuchen" style="flex:1;min-width:0"></div><div class="s" style="margin-top:10px;line-height:1.5">Alles, was du dir sonst immer wieder zusammensuchst: welches Waschprogramm wofür, wie oft der Filter raus muss, wo der Haupthahn ist.</div>')+
+  (K.length?K.map(k=>card(K.length>1?'w6':'w12',esc(k)+' <span class="s" style="font-weight:400;margin-left:6px">'+hit.filter(w=>w.Kategorie===k).length+'</span>',hit.filter(w=>w.Kategorie===k).map(one).join(''))).join(''):card('w12','',empty(q?'Nichts gefunden.':'Noch nichts gemerkt.')))+'</div>'};
+function wissenForm(w){const cats=[...new Set(ZK.concat(OD.vesta.wissen.map(x=>x.Kategorie)))];
+ form(w?'Bearbeiten':'Etwas merken',[{k:'titel',l:'Worum geht es?',v:w&&w.Titel,ph:'z. B. Handtücher waschen'},{k:'kategorie',l:'Bereich',t:'sel',o:cats,v:w?w.Kategorie:'Wäsche'},{k:'inhalt',l:'Was muss ich wissen?',t:'area',v:w&&w.Inhalt,ph:'z. B. Programm Baumwolle 60 °C, 1400 Umdrehungen, kein Weichspüler'}],
+  v=>{if(!v.titel){toast('Bitte einen Titel eingeben.');return}return oc('wissenSave',Object.assign({id:w?w.ID:null},v))},
+  w?'<button class="btn" data-act="zw.del" data-id="'+esc(w.ID)+'" style="margin-top:6px">Löschen</button>':'')}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id;
+ if(a==='zw.add')wissenForm(null);
+ if(a==='zw.edit')wissenForm(OD.vesta.wissen.find(x=>x.ID===id));
+ if(a==='zw.del'){const w=OD.vesta.wissen.find(x=>x.ID===id);if(!w||!confirm('„'+w.Titel+'“ löschen?'))return;fmClose();OD.vesta.wissen=OD.vesta.wissen.filter(x=>x.ID!==id);render(false);oc('wissenDelete',id)}});
+let zqT=null;document.addEventListener('input',e=>{if(e.target.id==='zq'){zQ=e.target.value;clearTimeout(zqT);zqT=setTimeout(()=>{const p=e.target.selectionStart;render(false);const i=$('zq');if(i){i.focus();i.setSelectionRange(p,p)}},250)}});
 function wohnForm(w){form(w?'Wohnidee bearbeiten':'Neue Wohnidee',[{k:'titel',l:'Idee',v:w&&w.Titel},{k:'raum',l:'Raum',v:w&&w.Raum},{k:'status',l:'Stand',t:'sel',o:[['idee','Idee'],['geplant','Geplant'],['erledigt','Erledigt']],v:w?w.Status:'idee'},{k:'kosten',l:'Kosten',v:w&&w.Kosten},{k:'link',l:'Link',v:w&&w.Link},{k:'notiz',l:'Notiz',t:'area',v:w&&w.Notiz}],v=>oc('wohnideeSave',Object.assign({id:w?w.ID:null},v)))}
 
 /* ---------- Freizeit (Watchlist, Spiele) ---------- */

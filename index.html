@@ -692,7 +692,7 @@ const A={
  gesund:{n:'Gesundheit',hex:'#3A6FD8',kw:['sport','gym','lauf','spazier','schlaf','arzt','nägel','yoga','training','rad','zahn']},
  familie:{n:'Familie & Freunde',hex:'#D0638F',kw:['mama','papa','oma','opa','bruder','schwester','familie','partner','freundin','date','freund','treffen','telefon','besuch','geburtstag','nachricht','kaffee']},
  erholung:{n:'Erholung & Hobbys',hex:'#8E7CF0',kw:['gezockt','zocken','spiel','film','serie','gelesen','lesen','musik','gitarre','entspann','sauna','couch']},
- zuhause:{n:'Zuhause & Orga',hex:'#B0773A',kw:['steuer','rechnung','versicherung','vollmacht','putzen','gesaugt','wäsche','pflanzen','müll','aufgeräumt','einkauf','bank']},
+ zuhause:{n:'Zuhause & Orga',hex:'#B0773A',kw:['steuer','rechnung','versicherung','vollmacht','putzen','gesaugt','wäsche','pflanzen','müll','aufgeräumt','einkauf','bank','sauber','kühlschrank','geputzt','gespült','spülmaschine','staub','bad ','küche','repariert','aufgehängt','gewaschen','wohnung','keller','fenster','bettwäsche','entkalkt','ausgemistet']},
  sicherheit:{n:'Sicherheit',hex:'#14A3A0',kw:['notgroschen','depot','sparplan','tagesgeld','finanzen','vorsorge','rücklage']}
 };
 const AK=Object.keys(A);
@@ -850,7 +850,7 @@ function openCo(day){ovm='co';const D=coDay=day||TK,c=DAYS[D]&&DAYS[D].c;
  co={step:0,_l:-1,m:c?c.Stimmung:0,e:c?c.Energie:0,w:c?c.ZeitMit.slice():[],gut:c?c.Gut:'',bad:c?c.Geaergert:'',r:{},extra:{}};
  RATE.filter(x=>x.d===D&&x.q==='checkout').forEach(x=>{co.r[x.a]={f:x.f==null?undefined:x.f,e:x.e==null?undefined:x.e};if(!ACT[x.b]||!ACT[x.b].includes(x.a))(co.extra[x.b]=co.extra[x.b]||[]).push(x.a)});
  // Was über „Kopf leeren“ als geschafft kam, ist schon angetippt
- RATE.filter(x=>x.d===D&&x.q==='kopf').forEach(x=>{if(!co.r[x.a])co.r[x.a]={}});
+ RATE.filter(x=>x.d===D&&x.q==='kopf').forEach(x=>{if(!co.r[x.a])co.r[x.a]={};if(!ACT[x.b]||!ACT[x.b].includes(x.a)){const e=co.extra[x.b]=co.extra[x.b]||[];e.includes(x.a)||e.push(x.a)}});
  coRender();$('ov').classList.add('on')}
 const SYN=[[/wander|spazier/,'Wandern / Spazieren'],[/gym|training|fitness|trainier/,'Training'],[/lauf|joggen|gelaufen/,'Laufen'],[/rad gefahren|fahrrad|radfahr/,'Fahrrad'],[/zock|gespielt|playstation|ps5/,'Zocken'],[/serie/,'Serie'],[/film/,'Film'],[/kino/,'Kino'],[/gelesen|lesen|buch/,'Lesen'],[/sauna/,'Sauna'],[/putz/,'Putzen'],[/wäsche|gewaschen/,'Wäsche'],[/aufgeräumt|aufräum/,'Aufräumen'],[/eingekauft|einkaufen/,'Einkaufen'],[/gekocht|kochen/,'Kochen'],[/mails/,'Mails'],[/meeting/,'Meetings'],[/telefon|angerufen/,'Telefonat'],[/date\b/,'Date']];
 const allAct=()=>AK.flatMap(k=>ACT[k]);
@@ -957,11 +957,21 @@ function whenOf(l){let d=null,t=null;const m=l.match(/(\d{1,2})(?::(\d\d))?\s?uh
  const w=WD.findIndex(x=>l.includes(x));if(w>-1){let n=(w-TODAY.getDay()+7)%7;if(!n)n=7;d=add(TODAY,n)}
  const dm=l.match(/(\d{1,2})\.(\d{1,2})\.(\d{2,4})?/);if(dm){d=new Date(dm[3]?(+dm[3]<100?2000+ +dm[3]:+dm[3]):TODAY.getFullYear(),+dm[2]-1,+dm[1]);if(!dm[3]&&d<TODAY)d.setFullYear(d.getFullYear()+1)}
  return d||t?{d:d?ds(d):ds(TODAY),t}:null}
+/** Erkennt Erledigtes („Kühlschrank sauber gemacht“, „habe die Steuer erledigt“). Was nach Zukunft oder Pflicht klingt, bleibt eine Aufgabe. */
+const NOPART=/^(gehalt|gesundheit|geschenk|gespräch|gericht|gesicht|getränk|gebiet|bericht|betrag|verlust|vertrag|erbe|gerät|gewicht|geburt|gemeinschaft)/;
+function isDone(l){if(/(montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|\d{1,2}\.\d{1,2}\.)/.test(l)&&!/\b(gemacht|erledigt|geschafft|war|gewesen|hatte)\b/.test(l))return false;
+ if(/\b(morgen|übermorgen|uhr|muss|müssen|musst|sollte|sollen|soll|will|wollte|möchte|nächste[nrs]?|bis|noch nicht|nicht vergessen|zu [a-zäöüß]+en)\b/.test(l))return false;
+ if(/\b(gemacht|erledigt|geschafft|fertig|war|waren|gewesen|bin|habe|hab|hatte|heute geschafft)\b/.test(l))return true;
+ const w=(l.match(/[a-zäöüß]+/g)||[]).pop()||'';if(NOPART.test(w))return false;
+ return /^[a-zäöüß]{0,6}ge[a-zäöüß]{2,}(t|en)$/.test(w)||/^(be|ver|er|ent|zer)[a-zäöüß]{3,}t$/.test(w)||/[a-zäöüß]{3,}iert$/.test(w)}
+/** Macht aus „Ich habe heute den Kühlschrank sauber gemacht“ den Eintrag „Kühlschrank sauber gemacht“. */
+function doneName(x){let t=x.replace(/^(ich\s+)?(habe|hab|bin|war)\s+/i,'').replace(/\b(heute|gestern|vorgestern|gerade|eben|endlich|schon|mal)\b/gi,' ').replace(/^\s*(den|die|das|dem|der|meinen|meine|mein)\s+/i,'').replace(/\s+/g,' ').trim();return t?t[0].toUpperCase()+t.slice(1):x}
 function parseDump(t){const kw=w=>w.toLowerCase().split(/[^a-zäöüß]+/).filter(x=>x.length>=4),near=(list,l)=>list.find(x=>kw(x).some(w=>l.includes(w.slice(0,Math.max(5,w.length-2)))));
  return t.split(/[,\n;]| und dann | und /).map(x=>x.trim()).filter(Boolean).map(x=>{const l=x.toLowerCase();
   const who=S.personen.find(pp=>pp.Name&&new RegExp('\\b'+String(pp.Name).toLowerCase().split(' ')[0]+'\\b').test(l));const person=who?String(who.Name):(/partner|freundin\b/.test(l)?'Partner':'');
   if(/jeden|jede |täglich|immer/.test(l))return {o:x,m:0,t:'Neue Routine',c:'rout',b:x.replace(/^(jeden|jede)\s+/i,''),typ:'routine',ex:'Liegt im Eingang, kommt als Vorschlag in deine Routinen',u:1};
-  const act=synAct(l);if(act&&/(war|habe|hab |bin|gewesen|heute|gemacht|ge[a-zäöü]+t\b)/.test(l)&&!/(morgen|übermorgen|uhr)/.test(l))return {o:x,m:1,t:'Geschafft',c:'gesch',b:act,typ:'geschafft',bereich:actArea(act),person,ex:A[actArea(act)].n+(person?' · mit '+person:'')};
+  if(isDone(l)){const act=synAct(l),nm=act||doneName(x),k=act?actArea(act):guess(l),dt=/\bvorgestern\b/.test(l)?ds(add(TODAY,-2)):/\bgestern\b/.test(l)?ds(add(TODAY,-1)):'';
+   return {o:x,m:act?1:0,t:'Geschafft',c:'gesch',b:nm,typ:'geschafft',bereich:k,person,datum:dt,ex:A[k].n+(person?' · mit '+person:'')+(dt?' · '+(dt===ds(add(TODAY,-1))?'gestern':'vorgestern'):'')}}
   const w=whenOf(l);if(w&&/(montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|übermorgen|morgen\b|uhr|\d{1,2}\.\d{1,2}\.)/.test(l)){const ti=x.replace(/\b(am|um|ab)\b/gi,' ').replace(/\b(übermorgen|morgen|heute|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag)\b/gi,' ').replace(/\d{1,2}(:\d\d)?\s?uhr/gi,' ').replace(/\d{1,2}\.\d{1,2}\.(\d{2,4})?/g,' ').replace(/\s+/g,' ').trim()||x;return {o:x,m:0,t:'Neuer Termin',c:'term',b:ti[0].toUpperCase()+ti.slice(1),typ:'termin',datum:w.d,zeit:w.t,ex:'Google Kalender · '+pd(w.d).toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'numeric'})+(w.t?' '+w.t:' ganztags')};}
   const kf=l.match(/^(.+?)\s+(kaufen|besorgen|holen)$/);if(kf){const it=kf[1].replace(/^(noch|neue?n?)\s+/,'');const onList=S.einkauf.find(z=>String(z.Artikel).toLowerCase().includes(it));
    return onList?{o:x,m:1,t:'Einkaufsliste',c:'eink',b:String(onList.Artikel),typ:'einkauf-da',ex:'Steht schon drauf'}:{o:x,m:0,t:'Einkaufsliste',c:'eink',b:it[0].toUpperCase()+it.slice(1),typ:'einkauf',ex:'Neu auf die Liste'}}
@@ -973,7 +983,7 @@ function parseDump(t){const kw=w=>w.toLowerCase().split(/[^a-zäöüß]+/).filte
 function dumpHtml(){const canUndo=x=>dumpDone&&!x.zur&&x.eid&&!/-da$/.test(x.typ);const row=(x,i)=>'<div class="row'+(x.u?' u':'')+(x.zur?' zur':'')+(canUndo(x)?' hasu':'')+'"><span class="o">„'+esc(x.o)+'“</span><b>'+esc(x.b)+'</b><span class="ty" style="background:'+CAT[x.c][0]+';color:'+CAT[x.c][1]+'">'+x.t+'</span><span class="ex">'+esc(x.zur?'Zurückgenommen':x.u?'Unsicher. Wird heute Abend geprüft.':x.ex)+'</span>'+(canUndo(x)?'<span class="acts2"><button data-act="dumpUndo" data-i="'+i+'">Rückgängig</button></span>':'')+'</div>';
  const it=dumpItems,m=it.map((x,i)=>[x,i]).filter(a=>a[0].m),n=it.map((x,i)=>[x,i]).filter(a=>!a[0].m),un=it.filter(x=>x.u).length;
  return '<div class="in dmp"><div style="display:flex;align-items:center"><h2 style="margin:0">Kopf leeren</h2><button class="x" data-act="dumpClose" aria-label="Schließen" style="margin-left:auto;border:0;background:rgba(15,36,32,.06);width:44px;height:44px;border-radius:50%">'+ic('x',20)+'</button></div>'+
- (dumpBusy?'<div class="s" style="margin-top:14px">'+ic('sparkle',16)+' Wird abgelegt …</div>':dumpDone?'<div class="sum">'+ic('sparkle',18)+'<span><b>Abgelegt.</b> '+m.length+' Dinge zugeordnet, '+n.length+' neu angelegt.'+(un?' Bei '+un+' war ich unsicher, die prüft heute Abend Claude.':' Alles eindeutig.')+'</span></div>':'<div class="s" style="margin:6px 0 14px">Einfach drauflos, mit Komma getrennt. MINERVA ordnet zu und legt direkt ab.</div><div class="en"><input id="dumpin" placeholder="z. B. war mit Lena wandern, Reisepass verlängern" autocomplete="off" aria-label="Kopf leeren"><button class="mic" data-act="mic" aria-label="Einsprechen">'+ic('mic',22)+'</button></div>')+
+ (dumpBusy?'<div class="s" style="margin-top:14px">'+ic('sparkle',16)+' Wird abgelegt …</div>':dumpDone?'<div class="sum">'+ic('sparkle',18)+'<span><b>Abgelegt.</b> '+m.length+' Dinge zugeordnet, '+n.length+' neu angelegt.'+(un?' Bei '+un+' war ich unsicher, die prüft heute Abend Claude.':' Alles eindeutig.')+'</span></div>':'<div class="s" style="margin:6px 0 14px">Einfach drauflos, mit Komma getrennt. Was du gemacht hast, landet bei Geschafft, was noch ansteht, bei den Aufgaben.</div><div class="en"><input id="dumpin" placeholder="z. B. Kühlschrank sauber gemacht, Reisepass verlängern" autocomplete="off" aria-label="Kopf leeren"><button class="mic" data-act="mic" aria-label="Einsprechen">'+ic('mic',22)+'</button></div>')+
  (m.length?'<div class="grpL">Zugeordnet · '+m.length+'</div>'+m.map(a=>row(a[0],a[1])).join(''):'')+(n.length?'<div class="grpL">Neu angelegt · '+n.length+'</div>'+n.map(a=>row(a[0],a[1])).join(''):'')+
  (dumpDone?'<div style="display:flex;gap:10px;margin-top:10px"><button class="btn" style="min-height:48px" data-act="dumpMore">Noch etwas</button><button class="btn p" style="min-height:48px;flex:1" data-act="dumpClose">Passt</button></div>':'')+'</div>'}
 function openDump(){dumpItems=[];dumpDone=false;dumpBusy=false;$('sheet').innerHTML=dumpHtml();$('sheet').classList.add('on');setTimeout(()=>$('dumpin')&&$('dumpin').focus(),60)}
@@ -984,7 +994,7 @@ function doDump(v){dumpItems=parseDump(v);dumpBusy=true;$('sheet').innerHTML=dum
  .catch(e=>{dumpBusy=false;dumpItems=[];$('sheet').innerHTML=dumpHtml();toast(e.message);const i=$('dumpin');if(i)i.value=v})}
 
 /* ---------- Rendern ---------- */
-const NAV=[['heute','Heute','grid'],['rueckblick','Rückblick','wave'],['aufgaben','Aufgaben','tasks'],['kalender','Kalender','cal'],
+const NAV=[['heute','Heute','grid'],['rueckblick','Rückblick','wave'],['aufgaben','Aufgaben & Einkauf','tasks'],['kalender','Kalender','cal'],
  ['gesundheit','Gesundheit','pulse'],['finanzen','Finanzen','wallet'],['ziele','Ziele & Träume','flag'],['menschen','Menschen','users'],['freizeit','Freizeit','play'],
  ['zuhause','Zuhause','home'],['kueche','Küche','pot'],['packliste','Packliste','bag'],['chronik','Chronik','book'],['importe','Importe','up'],['kompass','ADHS-Kompass','compass'],['sep'],['routinen','Routinen','repeat'],['einstellungen','Einstellungen','gear']];
 function renderRail(){$('rail').style.display='';$('rail').innerHTML='<div class="lg" aria-hidden="true">M</div>'+NAV.map(n=>n[0]==='sep'?'<span class="sep"></span>':'<button class="nav" data-go="'+n[0]+'" aria-label="'+n[1]+'" data-label="'+n[1]+'"'+(route===n[0]?' aria-current="page"':'')+(OLD[n[0]]?' style="opacity:.6"':'')+'>'+ic(n[2])+'</button>').join('');
@@ -1119,16 +1129,33 @@ function finSave(){const mon=$('fk_mon').value,w={};['Depot','AVD','Tagesgeld','
 let MW=null;
 const mGap=(a,b)=>{const n=Math.abs(mDiff(a,b));return n>=24?Math.round(n/12)+' Jahre':n===1?'1 Monat':n+' Monate'};
 const monDue=()=>TODAY.getDate()<=10&&!S.lebensrad.some(x=>x.Monat===prevMon());
-V.monat=()=>{finLoad();const pm=prevMon(),saved=S.lebensrad.filter(x=>x.Monat===pm);
+V.monat=()=>{finLoad();buLoad();const pm=prevMon(),saved=S.lebensrad.filter(x=>x.Monat===pm);
  if(!MW||MW.m!==pm){MW={m:pm,v:{}};AK.forEach(k=>{const s=saved.find(x=>x.Bereich===k);MW.v[k]=s?s.Wert:wheelSuggest(k,pm).v})}
  const K=(FIN&&FIN.konten)||[],finDone=K.some(x=>x.Monat===pm),gdone=TR&&TR.letztes&&TR.letztes.slice(0,7)>=pm;
  const step=(n,done,t)=>'<span style="display:flex;align-items:center;gap:10px"><span class="ico" style="'+(done?'background:#DFF3EA;color:#0E6B57':'')+'">'+(done?ic('check',16):'<b style="font-size:14px">'+n+'</b>')+'</span>'+t+'</span>';
  return head('Monats-Check-in · '+monName(pm),'')+'<div class="g">'+
-  card('w12','','<div class="s" style="line-height:1.6;font-size:15px;color:var(--ink-2)">Einmal im Monat, etwa 5 Minuten: Lebensrad bestätigen, Kontostände eintragen und die Gesundheitsdaten hochladen. Mehr nicht.</div>')+
-  card('w12',step(1,saved.length>0,'Lebensrad für '+monName(pm)),'<div class="sl">'+RAD.map(k=>{const g=wheelSuggest(k,pm);return '<label for="mw_'+k+'">'+dot(k)+' '+A[k].n+'<span class="wl" id="mwl_'+k+'">'+WL[MW.v[k]]+' · Vorschlag '+g.v+(g.s?' aus Notgroschen und Vermögensplan':' aus '+g.n+' Einträgen')+(g.n?', Freude/Energie Ø '+(g.q>=0?'+':'−')+de(Math.abs(g.q),1):'')+'</span></label><b id="mwv_'+k+'">'+MW.v[k]+'</b><input type="range" id="mw_'+k+'" min="1" max="10" value="'+MW.v[k]+'">'}).join('')+'</div><div class="stack" style="margin-top:14px"><button class="btn p" data-act="m.wheel" style="min-height:44px">'+(saved.length?'Lebensrad aktualisieren':'Lebensrad bestätigen')+'</button><span class="s">'+(saved.length?'Schon gespeichert. Du kannst es noch ändern.':'Die Vorschläge kommen aus deinen Einträgen. Schieb, was sich anders anfühlt.')+'</span></div>')+
-  card('w12',step(2,finDone,'Kontostände Ende '+monName(pm)),!FIN?empty('wird geladen …'):FIN.fehler?empty(esc(FIN.fehler)):finForm(pm))+
-  card('w12',step(3,gdone,'Gesundheitsdaten hochladen'),garminHow())+
+  card('w12','','<div class="s" style="line-height:1.6;font-size:15px;color:var(--ink-2)">Einmal im Monat, etwa 5 Minuten: Dateien hochladen, Lebensrad bestätigen, Kontostände eintragen. Mehr nicht.</div>')+
+  card('w12',step(1,monImpDone(pm),'Dateien für '+monName(pm)+' hochladen'),monImport(pm))+
+  card('w12',step(2,saved.length>0,'Lebensrad für '+monName(pm)),'<div class="sl">'+RAD.map(k=>{const g=wheelSuggest(k,pm);return '<label for="mw_'+k+'">'+dot(k)+' '+A[k].n+'<span class="wl" id="mwl_'+k+'">'+WL[MW.v[k]]+' · Vorschlag '+g.v+(g.s?' aus Notgroschen und Vermögensplan':' aus '+g.n+' Einträgen')+(g.n?', Freude/Energie Ø '+(g.q>=0?'+':'−')+de(Math.abs(g.q),1):'')+'</span></label><b id="mwv_'+k+'">'+MW.v[k]+'</b><input type="range" id="mw_'+k+'" min="1" max="10" value="'+MW.v[k]+'">'}).join('')+'</div><div class="stack" style="margin-top:14px"><button class="btn p" data-act="m.wheel" style="min-height:44px">'+(saved.length?'Lebensrad aktualisieren':'Lebensrad bestätigen')+'</button><span class="s">'+(saved.length?'Schon gespeichert. Du kannst es noch ändern.':'Die Vorschläge kommen aus deinen Einträgen. Schieb, was sich anders anfühlt.')+'</span></div>')+
+  card('w12',step(3,finDone,'Kontostände Ende '+monName(pm)),!FIN?empty('wird geladen …'):FIN.fehler?empty(esc(FIN.fehler)):finForm(pm))+
  '</div>'};
+/** Was für den Monat schon da ist: Bank und PayPal aus den Buchungen, Training aus dem Training-Sheet. */
+function monStand(pm){const [yy,mm]=pm.split('-').map(Number),spaet=ds(new Date(yy,mm,0-7)),last=k=>(BU||[]).filter(r=>r[2]===k).reduce((m,r)=>r[1]>m?r[1]:m,'');
+ const g=last('Girokonto'),p=last('PayPal'),t=TR&&TR.letztes||'',gd=IMP.find(x=>x.ok&&/Garmin/.test(x.was)&&new Date(x.t).toISOString().slice(0,7)>pm);
+ const offen=(BU||[]).filter(r=>r[6]==='Noch zuordnen'&&r[1].slice(0,7)===pm).length,alle=(BU||[]).filter(r=>r[6]==='Noch zuordnen').length;
+ return {bank:g,pp:p,tr:t,gar:gd,ok:{bank:g>=spaet,pp:p>=spaet,tr:t>=spaet,gar:!!gd},offen,alle}}
+const monImpDone=pm=>{if(!BU)return false;const s=monStand(pm);return s.ok.bank&&s.ok.pp&&s.ok.tr};
+function monImport(pm){const s=monStand(pm),fd=d=>d?'Daten bis '+pd(d).toLocaleDateString('de-DE'):'noch nichts da';
+ const row=(ok,t,sub,how)=>li(icb(ok?'check':'up',ok?'#DFF3EA':''),t,ok?sub:how+(sub?' · '+sub:''),'');
+ return '<div style="display:flex;flex-direction:column;gap:14px">'+impZone()+
+  '<ul class="ls">'+(!BU?li(icb('repeat'),buErr?'Buchungen nicht lesbar':'Buchungen werden geladen …',buErr||'',''):
+   row(s.ok.bank,'DKB Girokonto',fd(s.bank),'DKB › Umsätze › Zeitraum '+monName(pm)+' › CSV')+
+   row(s.ok.pp,'PayPal',fd(s.pp),'PayPal › Aktivitäten › Herunterladen › CSV'))+
+   row(s.ok.tr,'GymRun',TR?fd(s.tr):'wird geladen …','in GymRun die Trainings als CSV exportieren')+
+   row(s.ok.gar,'Garmin',s.gar?'hochgeladen am '+new Date(s.gar.t).toLocaleDateString('de-DE'):'','Garmin Connect › Aktivitäten und Berichte, Zeitraum 4 Wochen, CSV')+'</ul>'+
+  (IMP.length?'<details class="pf"><summary>Zuletzt importiert</summary><div>'+impList(6)+'</div></details>':'')+
+  (BU&&s.alle?'<div class="stack" style="align-items:center"><span class="s" style="flex:1;line-height:1.5">'+(s.offen?'<b>'+s.offen+'</b> Buchungen aus '+monName(pm)+' sind noch keiner Kategorie zugeordnet'+(s.alle>s.offen?' ('+s.alle+' insgesamt)':'')+'.':s.alle+' ältere Buchungen sind noch keiner Kategorie zugeordnet.')+'</span><button class="btn" data-go="finanzen" style="min-height:44px">Zuordnen</button></div>':'')+
+  '<div class="s" style="line-height:1.5">Die App erkennt jede Datei selbst und legt sie im Drive unter Importe ab. Bank, PayPal und GymRun liest sie sofort ein. Garmin trägt Claude ins Training-Sheet ein, wenn du im Projekt Bescheid sagst.</div></div>'}
 function garminHow(){return '<ol class="how"><li>Auf dem Laptop <a href="https://connect.garmin.com/modern/activities" target="_blank" rel="noopener">Garmin Connect › Aktivitäten</a> öffnen, bis zum letzten Export nach unten scrollen und oben rechts <b>CSV exportieren</b>.</li><li>Unter <b>Berichte</b> nacheinander <b>Schlaf</b>, <b>Ruheherzfrequenz</b>, <b>Body Battery</b> und <b>Gewicht</b> öffnen, Zeitraum <b>4 Wochen</b>, oben rechts exportieren. Body Battery speichert Garmin nur 4 Wochen.</li><li>In GymRun die Trainings als CSV exportieren.</li><li>Alle Dateien in den <a href="https://drive.google.com/drive/folders/1G5B69aZm0O41yZPlZs9trpICq0pxxl_f" target="_blank" rel="noopener">Ordner Importe</a> legen und Claude im MINERVA-Projekt Bescheid sagen. Claude trägt sie ins Training-Sheet ein.</li></ol>'+(TR&&TR.letztes?'<div class="s" style="margin-top:8px">Daten bisher bis '+pd(TR.letztes).toLocaleDateString('de-DE')+'.</div>':'')}
 function monWheelSave(){const pm=MW.m;S.lebensrad=S.lebensrad.filter(x=>x.Monat!==pm).concat(AK.map(b=>({Monat:pm,Bereich:b,Wert:MW.v[b]})));derive();cacheBoot();render(false);toast('Lebensrad für '+monName(pm)+' gespeichert');send('v6Lebensrad',pm,MW.v)}
 
@@ -1148,7 +1175,7 @@ delete OLD.finanzen;
 const LSO='minerva6.alt';
 let OD=null;try{OD=JSON.parse(localStorage.getItem(LSO)||'null')}catch(e){OD=null}
 let odBusy=false;
-const OD_ROUTES=['packliste','kueche','menschen','chronik','ziele','zuhause','freizeit'];
+const OD_ROUTES=['aufgaben','packliste','kueche','menschen','chronik','ziele','zuhause','freizeit'];
 function odLoad(force){if(odBusy||(!force&&OD&&OD._t&&Date.now()-OD._t<3e5))return;odBusy=true;
  api('getBootstrap').then(d=>{OD=d;OD._t=Date.now();odSave();if(OD_ROUTES.includes(route))render(false)}).catch(e=>{if(!OD&&OD_ROUTES.includes(route))$('main').innerHTML=head('Laden','')+'<div class="g">'+card('w12','',empty(esc(e.message)))+'</div>'}).finally(()=>odBusy=false)}
 function odSave(){try{localStorage.setItem(LSO,JSON.stringify(OD))}catch(e){}}
@@ -1191,15 +1218,23 @@ function packForm(it){const J=OD.janus;form(it?'Gegenstand bearbeiten':'Neuer Ge
   return it?oc('packUpdateItem',it.ID,{name:v.name,kategorie:v.kategorie,tags:v.tags}):oc('packAddItem',{name:v.name,kategorie:v.kategorie,tags:v.tags})},
  it?'<button class="btn" data-act="p.del" data-id="'+esc(it.ID)+'" style="margin-top:6px">Gegenstand löschen</button>':'')}
 
+/** Einkaufsliste + Wagen, steht in Aufgaben und in der Küche. */
+function einkaufCards(){if(!OD)return card('w12','Einkaufsliste',empty('Wird geladen …'));const Vd=OD.vesta;
+ const open=Vd.items.filter(i=>!i.ImWagen),cart=Vd.items.filter(i=>i.ImWagen),cats=Vd.cats.some(c=>c.ID==='sonstiges')?Vd.cats:Vd.cats.concat([{ID:'sonstiges',Name:'Sonstiges'}]);
+ const grp=cats.map(c=>{const it=open.filter(i=>(i.KategorieID||'sonstiges')===c.ID||(c.ID==='sonstiges'&&!Vd.cats.some(k=>k.ID===i.KategorieID)));return it.length?'<div class="sec">'+esc(c.Name)+'</div><ul class="ls">'+it.map(i=>li(ck(0,'k.tog','data-id="'+esc(i.ID)+'"',i.Artikel),i.Artikel,i.Quelle&&/^rz:/.test(i.Quelle)?(Vd.rezepte.find(r=>r.ID===i.Quelle.split(':')[1])||{}).Titel||'':'','<button class="ed" data-act="k.del" data-id="'+esc(i.ID)+'" aria-label="'+esc(i.Artikel)+' entfernen">'+ic('x',16)+'</button>')).join('')+'</ul>':''}).join('');
+ return card('w8','Einkaufsliste'+(open.length?' <span class="s" style="font-weight:400;margin-left:6px">'+open.length+'</span>':''),'<div class="stack" style="margin-bottom:6px"><input id="kneu" placeholder="Was fehlt?" aria-label="Neuer Artikel" style="flex:1;min-width:0"><select id="kkat" aria-label="Kategorie">'+cats.map(c=>'<option value="'+esc(c.ID)+'">'+esc(c.Name)+'</option>').join('')+'</select><button class="btn p" data-act="k.add" style="min-height:44px">Dazu</button></div>'+(grp||empty('Alles da. Die Liste ist leer.')))+
+  card('w4','Im Wagen'+(cart.length?' <span class="s" style="font-weight:400;margin-left:6px">'+cart.length+'</span>':''),cart.length?'<ul class="ls">'+cart.map(i=>li(ck(1,'k.tog','data-id="'+esc(i.ID)+'"',i.Artikel),i.Artikel,'','','dn')).join('')+'</ul><button class="btn p" data-act="k.fin" style="margin-top:12px;min-height:44px">Einkauf abschließen</button><div class="s" style="margin-top:8px">Entfernt alles im Wagen, Offenes bleibt.</div>':empty('Abhaken, was im Wagen liegt.'))}
+/* Aufgaben und Einkauf auf einer Seite */
+V.aufgaben=()=>{odLoad();return head('Aufgaben & Einkauf','<button class="cta l" data-act="old">Alle Funktionen</button>')+'<div class="g">'+
+ [['heute','Heute & überfällig'],['woche','Nächste 7 Tage'],['lang','Später & ohne Datum']].map(g=>{const t=tasksBy(g[0]);return card('w4',g[1],t.length?'<ul class="ls">'+t.map(x=>li(ck(0,'task','data-id="'+esc(x.ID)+'"',x.Titel),x.Titel,x.Faellig&&/^\d{4}/.test(x.Faellig)?pd(x.Faellig).toLocaleDateString('de-DE'):'',x.Faellig&&x.Faellig<TK?'<span class="pl li">überfällig</span>':'')).join('')+'</ul>':empty('Nichts.'))}).join('')+
+ card('w12','Neue Aufgabe','<div class="stack"><input id="newt" placeholder="Was ist zu tun?" aria-label="Neue Aufgabe" style="flex:1"><input id="newd" type="date" aria-label="Fällig am"><button class="btn p" data-act="taskAdd" style="min-height:44px">Anlegen</button></div>')+
+ einkaufCards()+'</div>'};
 /* ---------- Küche: Einkauf + Rezepte ---------- */
-let kTab=localStorage.getItem('minerva6.kueche')||'einkauf',kQ='',kKat='',kRz=null;
+let kTab=localStorage.getItem('minerva6.kueche')||'rezepte',kQ='',kKat='',kRz=null;
 V.kueche=()=>{odLoad();if(!OD)return odWait('Küche');const Vd=OD.vesta;
  const tabs='<div class="seg sm" style="margin:0">'+[['einkauf','Einkauf'],['rezepte','Rezepte']].map(x=>'<button data-act="k.tab" data-t="'+x[0]+'" aria-pressed="'+(kTab===x[0])+'">'+x[1]+'</button>').join('')+'</div>';
  if(kRz){const r=Vd.rezepte.find(x=>x.ID===kRz);if(r)return rezeptView(r,tabs)}
- if(kTab==='einkauf'){const open=Vd.items.filter(i=>!i.ImWagen),cart=Vd.items.filter(i=>i.ImWagen),cats=Vd.cats.some(c=>c.ID==='sonstiges')?Vd.cats:Vd.cats.concat([{ID:'sonstiges',Name:'Sonstiges'}]);
-  const grp=cats.map(c=>{const it=open.filter(i=>(i.KategorieID||'sonstiges')===c.ID||(c.ID==='sonstiges'&&!Vd.cats.some(k=>k.ID===i.KategorieID)));return it.length?'<div class="sec">'+esc(c.Name)+'</div><ul class="ls">'+it.map(i=>li(ck(0,'k.tog','data-id="'+esc(i.ID)+'"',i.Artikel),i.Artikel,i.Quelle&&/^rz:/.test(i.Quelle)?(Vd.rezepte.find(r=>r.ID===i.Quelle.split(':')[1])||{}).Titel||'':'','<button class="ed" data-act="k.del" data-id="'+esc(i.ID)+'" aria-label="'+esc(i.Artikel)+' entfernen">'+ic('x',16)+'</button>')).join('')+'</ul>':''}).join('');
-  return head('Küche',tabs)+'<div class="g">'+card('w8','Einkaufsliste','<div class="stack" style="margin-bottom:6px"><input id="kneu" placeholder="Was fehlt?" aria-label="Neuer Artikel" style="flex:1;min-width:0"><select id="kkat" aria-label="Kategorie">'+cats.map(c=>'<option value="'+esc(c.ID)+'">'+esc(c.Name)+'</option>').join('')+'</select><button class="btn p" data-act="k.add" style="min-height:44px">Dazu</button></div>'+(grp||empty('Alles da. Die Liste ist leer.')))+
-   card('w4','Im Wagen'+(cart.length?' <span class="s" style="font-weight:400;margin-left:6px">'+cart.length+'</span>':''),cart.length?'<ul class="ls">'+cart.map(i=>li(ck(1,'k.tog','data-id="'+esc(i.ID)+'"',i.Artikel),i.Artikel,'','','dn')).join('')+'</ul><button class="btn p" data-act="k.fin" style="margin-top:12px;min-height:44px">Einkauf abschließen</button><div class="s" style="margin-top:8px">Entfernt alles im Wagen, Offenes bleibt.</div>':empty('Abhaken, was im Wagen liegt.'))+'</div>'}
+ if(kTab==='einkauf')return head('Küche',tabs)+'<div class="g">'+einkaufCards()+'</div>';
  const kats=[...new Set(Vd.rezepte.map(r=>r.Kategorie).filter(String))];const q=kQ.toLowerCase();
  const list=Vd.rezepte.filter(r=>(!kKat||r.Kategorie===kKat)&&(!q||(r.Titel+' '+r.Untertitel+' '+r.Zutaten.join(' ')+' '+r.Tags.join(' ')).toLowerCase().includes(q))).sort((a,b)=>String(a.Titel).localeCompare(String(b.Titel),'de'));
  return head('Küche',tabs+'<button class="cta l" data-act="k.sync">'+ic('book',18)+'Kochbuch abgleichen</button>')+'<div class="g">'+
@@ -1262,12 +1297,25 @@ V.chronik=()=>{odLoad();if(!OD)return odWait('Chronik');const C=OD.clio,ys=[...n
 function chronikForm(e){const C=OD.clio;form(e?'Eintrag bearbeiten':'Neuer Eintrag',[{k:'titel',l:'Was war?',v:e&&e.Titel},{k:'datum',l:'Wann?',h:'JJJJ, JJJJ-MM oder JJJJ-MM-TT',v:e?e.Datum:TK},{k:'kategorie',l:'Art',t:'sel',o:C.kategorien.map(k=>[k.ID,k.Name]),v:e?e.Kategorie:(C.kategorien[0]||{}).ID},{k:'ort',l:'Ort',v:e&&e.Ort},{k:'beschreibung',l:'Beschreibung',t:'area',v:e&&e.Beschreibung}],
  v=>oc('clioSave',Object.assign({id:e?e.ID:null,details:e?e.Details:{},datumBis:e?e.DatumBis:''},v)),e&&e.Fotos.length?'<div class="s">Fotos bearbeitest du vorerst in der bisherigen App.</div>':'')}
 
-/* ---------- Zuhause (Wohnideen, Pflegeguide) ---------- */
-V.zuhause=()=>{odLoad();if(!OD)return odWait('Zuhause');const Vd=OD.vesta,W=Vd.wohnideen,K=[...new Set(Vd.wissen.map(w=>w.Kategorie))];
- const st={idee:'Idee',geplant:'Geplant',erledigt:'Erledigt'};
- return head('Zuhause','<button class="cta l" data-act="w.add">'+ic('home',18)+'Wohnidee</button>')+'<div class="g">'+
-  ['idee','geplant','erledigt'].map(s=>{const a=W.filter(w=>w.Status===s);return card('w4',st[s]+' <span class="s" style="font-weight:400;margin-left:6px">'+a.length+'</span>',a.length?'<ul class="ls">'+a.map(w=>li(icb('home'),w.Titel,[w.Raum,w.Kosten].filter(String).join(' · '),'<button class="ed" data-act="w.edit" data-id="'+esc(w.ID)+'" aria-label="Bearbeiten">'+ic('pen',16)+'</button>',s==='erledigt'?'dn':'')).join('')+'</ul>':empty(s==='idee'?'Noch keine Ideen.':'Nichts.'))}).join('')+
-  card('w12','Pflegeguide',K.length?K.map(k=>'<div class="sec">'+esc(k)+'</div>'+Vd.wissen.filter(w=>w.Kategorie===k).map(w=>'<details class="pf"><summary>'+esc(w.Titel)+'</summary><div>'+esc(w.Inhalt)+'</div></details>').join('')).join(''):empty('Noch nichts im Pflegeguide.'))+'</div>'};
+/* ---------- Zuhause: nützliches Wissen (Blatt Pflege_Wissen). Wohnideen bleiben im Sheet, stehen hier nicht mehr. ---------- */
+let zQ='';
+const ZK=['Wäsche','Flecken','Geräte','Putzen','Pflanzen','Küche','Verträge & Zähler','Allgemein'];
+V.zuhause=()=>{odLoad();if(!OD)return odWait('Zuhause');const Wi=OD.vesta.wissen,q=zQ.toLowerCase();
+ const hit=Wi.filter(w=>!q||(w.Titel+' '+w.Kategorie+' '+w.Inhalt).toLowerCase().includes(q));
+ const K=[...new Set(hit.map(w=>w.Kategorie))].sort((a,b)=>(ZK.indexOf(a)+99)%99-(ZK.indexOf(b)+99)%99||a.localeCompare(b,'de'));
+ const one=w=>'<details class="pf"'+(q?' open':'')+'><summary>'+esc(w.Titel)+'</summary><div style="white-space:pre-line">'+esc(w.Inhalt)+'<div style="margin-top:10px"><button class="btn" data-act="zw.edit" data-id="'+esc(w.ID)+'" style="min-height:40px">'+ic('pen',15)+' Bearbeiten</button></div></div></details>';
+ return head('Zuhause','<button class="cta l" data-act="zw.add">'+ic('home',18)+'Merken</button>')+'<div class="g">'+
+  card('w12','','<div class="stack"><input id="zq" value="'+esc(zQ)+'" placeholder="Suchen, z. B. Handtücher, Entkalken, Zählerstand" aria-label="Wissen durchsuchen" style="flex:1;min-width:0"></div><div class="s" style="margin-top:10px;line-height:1.5">Alles, was du dir sonst immer wieder zusammensuchst: welches Waschprogramm wofür, wie oft der Filter raus muss, wo der Haupthahn ist.</div>')+
+  (K.length?K.map(k=>card(K.length>1?'w6':'w12',esc(k)+' <span class="s" style="font-weight:400;margin-left:6px">'+hit.filter(w=>w.Kategorie===k).length+'</span>',hit.filter(w=>w.Kategorie===k).map(one).join(''))).join(''):card('w12','',empty(q?'Nichts gefunden.':'Noch nichts gemerkt.')))+'</div>'};
+function wissenForm(w){const cats=[...new Set(ZK.concat(OD.vesta.wissen.map(x=>x.Kategorie)))];
+ form(w?'Bearbeiten':'Etwas merken',[{k:'titel',l:'Worum geht es?',v:w&&w.Titel,ph:'z. B. Handtücher waschen'},{k:'kategorie',l:'Bereich',t:'sel',o:cats,v:w?w.Kategorie:'Wäsche'},{k:'inhalt',l:'Was muss ich wissen?',t:'area',v:w&&w.Inhalt,ph:'z. B. Programm Baumwolle 60 °C, 1400 Umdrehungen, kein Weichspüler'}],
+  v=>{if(!v.titel){toast('Bitte einen Titel eingeben.');return}return oc('wissenSave',Object.assign({id:w?w.ID:null},v))},
+  w?'<button class="btn" data-act="zw.del" data-id="'+esc(w.ID)+'" style="margin-top:6px">Löschen</button>':'')}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id;
+ if(a==='zw.add')wissenForm(null);
+ if(a==='zw.edit')wissenForm(OD.vesta.wissen.find(x=>x.ID===id));
+ if(a==='zw.del'){const w=OD.vesta.wissen.find(x=>x.ID===id);if(!w||!confirm('„'+w.Titel+'“ löschen?'))return;fmClose();OD.vesta.wissen=OD.vesta.wissen.filter(x=>x.ID!==id);render(false);oc('wissenDelete',id)}});
+let zqT=null;document.addEventListener('input',e=>{if(e.target.id==='zq'){zQ=e.target.value;clearTimeout(zqT);zqT=setTimeout(()=>{const p=e.target.selectionStart;render(false);const i=$('zq');if(i){i.focus();i.setSelectionRange(p,p)}},250)}});
 function wohnForm(w){form(w?'Wohnidee bearbeiten':'Neue Wohnidee',[{k:'titel',l:'Idee',v:w&&w.Titel},{k:'raum',l:'Raum',v:w&&w.Raum},{k:'status',l:'Stand',t:'sel',o:[['idee','Idee'],['geplant','Geplant'],['erledigt','Erledigt']],v:w?w.Status:'idee'},{k:'kosten',l:'Kosten',v:w&&w.Kosten},{k:'link',l:'Link',v:w&&w.Link},{k:'notiz',l:'Notiz',t:'area',v:w&&w.Notiz}],v=>oc('wohnideeSave',Object.assign({id:w?w.ID:null},v)))}
 
 /* ---------- Freizeit (Watchlist, Spiele) ---------- */
@@ -1356,7 +1404,7 @@ let BU=null,buT=0,buBusy=false,buErr='';
 try{BU=JSON.parse(localStorage.getItem(LSBU)||'null')}catch(e){BU=null}
 const bu=r=>({id:r[0],d:r[1],k:r[2],a:r[3],n:r[4],z:r[5],c:r[6],q:r[7]||''});
 function buLoad(force){if(buBusy||(!force&&buT&&Date.now()-buT<6e5))return;buBusy=true;
- apiT(120000,'v6Buchungen').then(r=>{BU=r;buT=Date.now();buErr='';try{localStorage.setItem(LSBU,JSON.stringify(r))}catch(e){}if(['finanzen','importe'].includes(route))render(false)})
+ apiT(120000,'v6Buchungen').then(r=>{BU=r;buT=Date.now();buErr='';try{localStorage.setItem(LSBU,JSON.stringify(r))}catch(e){}if(['finanzen','importe','monat'].includes(route))render(false)})
   .catch(e=>{buErr=e.message;buT=Date.now();if(route==='finanzen')render(false)}).finally(()=>buBusy=false)}
 
 const TOPF={
@@ -1614,14 +1662,16 @@ async function importStart(files){if(impBusy)return;const l=[...files];
   try{await importiere(f)}catch(e){impLog({t:Date.now(),n:f.name,was:'Nicht übernommen',info:e.message,pfad:'',ok:0})}}
  impBusy='';render(false);toast('Import fertig')}
 
+const impZone=()=>'<label class="drop" id="drop">'+ic('up',30)+'<b>'+(impBusy?esc(impBusy):'Dateien auswählen oder hierher ziehen')+'</b><span>'+(impBusy?'Bitte die App offen lassen.':'Die App erkennt selbst, was es ist. Mehrere auf einmal gehen.')+'</span><input type="file" id="impf" multiple accept=".csv,.txt,.pdf,.xlsx"'+(impBusy?' disabled':'')+'></label>';
+const impList=n=>'<ul class="ls">'+IMP.slice(0,n).map(x=>li(icb(x.ok?'check':'x',x.ok?'#DFF3EA':'#ECE9FB'),x.n,x.was+' · '+x.info+(x.pfad?' · '+x.pfad.split('/').slice(0,3).join('/'):''),'')).join('')+'</ul>';
 V.importe=()=>head('Importe','')+'<div class="g">'+
- card('w12','','<label class="drop" id="drop">'+ic('up',30)+'<b>'+(impBusy?esc(impBusy):'Dateien auswählen oder hierher ziehen')+'</b><span>'+(impBusy?'Bitte die App offen lassen.':'Die App erkennt selbst, was es ist. Mehrere auf einmal gehen.')+'</span><input type="file" id="impf" multiple accept=".csv,.txt,.pdf,.xlsx"'+(impBusy?' disabled':'')+'></label>')+
- (IMP.length?card('w12','Zuletzt importiert','<ul class="ls">'+IMP.map(x=>li(icb(x.ok?'check':'x',x.ok?'#DFF3EA':'#ECE9FB'),x.n,x.was+' · '+x.info+(x.pfad?' · '+x.pfad.split('/').slice(0,3).join('/'):''),'')).join('')+'</ul>'):'')+
+ card('w12','',impZone())+
+ (IMP.length?card('w12','Zuletzt importiert',impList(20)):'')+
  card('w6','Was wohin kommt','<div class="tbl"><table><tbody>'+[['Bank','DKB: CSV oder PDF, Buchungsdatei'],['PayPal','Aktivitäten als CSV'],['Training','GymRun-CSV'],['Garmin','CSV aus Garmin Connect'],['Finanzguru','alter Export (xlsx)'],['Spiele','Kauflisten'],['Sonstiges','alles andere']].map(x=>'<tr><td>Importe/'+x[0]+'/Jahr</td><td style="text-align:left;white-space:normal">'+x[1]+'</td></tr>').join('')+'</tbody></table></div><div class="s" style="margin-top:8px;line-height:1.5">Jede Datei bekommt das Importdatum und den abgedeckten Zeitraum in den Namen. Nichts wird überschrieben.</div>')+
  card('w6','Jeden Monat','<ol class="how"><li>DKB: Umsätze des letzten Monats exportieren.</li><li>PayPal: Aktivitäten › Herunterladen › CSV.</li><li>GymRun und Garmin exportieren.</li><li>Alles oben auf einmal auswählen.</li></ol>')+
  '</div>';
 document.addEventListener('change',e=>{if(e.target.id==='impf'&&e.target.files.length)importStart(e.target.files)});
-['dragover','drop'].forEach(t=>document.addEventListener(t,e=>{if(route!=='importe')return;e.preventDefault();if(t==='drop'&&e.dataTransfer.files.length)importStart(e.dataTransfer.files)}));
+['dragover','drop'].forEach(t=>document.addEventListener(t,e=>{if(route!=='importe'&&route!=='monat')return;e.preventDefault();if(t==='drop'&&e.dataTransfer.files.length)importStart(e.dataTransfer.files)}));
 
 /* ---------- Laden ---------- */
 function cacheBoot(){try{localStorage.setItem(LSB,JSON.stringify(S))}catch(e){}}

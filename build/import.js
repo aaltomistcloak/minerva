@@ -103,11 +103,13 @@ async function importStart(files){if(impBusy)return;const l=[...files];
   try{await importiere(f)}catch(e){impLog({t:Date.now(),n:f.name,was:'Nicht übernommen',info:e.message,pfad:'',ok:0})}}
  impBusy='';render(false);toast('Import fertig')}
 
+const impZone=()=>'<label class="drop" id="drop">'+ic('up',30)+'<b>'+(impBusy?esc(impBusy):'Dateien auswählen oder hierher ziehen')+'</b><span>'+(impBusy?'Bitte die App offen lassen.':'Die App erkennt selbst, was es ist. Mehrere auf einmal gehen.')+'</span><input type="file" id="impf" multiple accept=".csv,.txt,.pdf,.xlsx"'+(impBusy?' disabled':'')+'></label>';
+const impList=n=>'<ul class="ls">'+IMP.slice(0,n).map(x=>li(icb(x.ok?'check':'x',x.ok?'#DFF3EA':'#ECE9FB'),x.n,x.was+' · '+x.info+(x.pfad?' · '+x.pfad.split('/').slice(0,3).join('/'):''),'')).join('')+'</ul>';
 V.importe=()=>head('Importe','')+'<div class="g">'+
- card('w12','','<label class="drop" id="drop">'+ic('up',30)+'<b>'+(impBusy?esc(impBusy):'Dateien auswählen oder hierher ziehen')+'</b><span>'+(impBusy?'Bitte die App offen lassen.':'Die App erkennt selbst, was es ist. Mehrere auf einmal gehen.')+'</span><input type="file" id="impf" multiple accept=".csv,.txt,.pdf,.xlsx"'+(impBusy?' disabled':'')+'></label>')+
- (IMP.length?card('w12','Zuletzt importiert','<ul class="ls">'+IMP.map(x=>li(icb(x.ok?'check':'x',x.ok?'#DFF3EA':'#ECE9FB'),x.n,x.was+' · '+x.info+(x.pfad?' · '+x.pfad.split('/').slice(0,3).join('/'):''),'')).join('')+'</ul>'):'')+
+ card('w12','',impZone())+
+ (IMP.length?card('w12','Zuletzt importiert',impList(20)):'')+
  card('w6','Was wohin kommt','<div class="tbl"><table><tbody>'+[['Bank','DKB: CSV oder PDF, Buchungsdatei'],['PayPal','Aktivitäten als CSV'],['Training','GymRun-CSV'],['Garmin','CSV aus Garmin Connect'],['Finanzguru','alter Export (xlsx)'],['Spiele','Kauflisten'],['Sonstiges','alles andere']].map(x=>'<tr><td>Importe/'+x[0]+'/Jahr</td><td style="text-align:left;white-space:normal">'+x[1]+'</td></tr>').join('')+'</tbody></table></div><div class="s" style="margin-top:8px;line-height:1.5">Jede Datei bekommt das Importdatum und den abgedeckten Zeitraum in den Namen. Nichts wird überschrieben.</div>')+
  card('w6','Jeden Monat','<ol class="how"><li>DKB: Umsätze des letzten Monats exportieren.</li><li>PayPal: Aktivitäten › Herunterladen › CSV.</li><li>GymRun und Garmin exportieren.</li><li>Alles oben auf einmal auswählen.</li></ol>')+
  '</div>';
 document.addEventListener('change',e=>{if(e.target.id==='impf'&&e.target.files.length)importStart(e.target.files)});
-['dragover','drop'].forEach(t=>document.addEventListener(t,e=>{if(route!=='importe')return;e.preventDefault();if(t==='drop'&&e.dataTransfer.files.length)importStart(e.dataTransfer.files)}));
+['dragover','drop'].forEach(t=>document.addEventListener(t,e=>{if(route!=='importe'&&route!=='monat')return;e.preventDefault();if(t==='drop'&&e.dataTransfer.files.length)importStart(e.dataTransfer.files)}));

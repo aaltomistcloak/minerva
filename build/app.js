@@ -31,7 +31,7 @@ const A={
  gesund:{n:'Gesundheit',hex:'#3A6FD8',kw:['sport','gym','lauf','spazier','schlaf','arzt','nägel','yoga','training','rad','zahn']},
  familie:{n:'Familie & Freunde',hex:'#D0638F',kw:['mama','papa','oma','opa','bruder','schwester','familie','partner','freundin','date','freund','treffen','telefon','besuch','geburtstag','nachricht','kaffee']},
  erholung:{n:'Erholung & Hobbys',hex:'#8E7CF0',kw:['gezockt','zocken','spiel','film','serie','gelesen','lesen','musik','gitarre','entspann','sauna','couch']},
- zuhause:{n:'Zuhause & Orga',hex:'#B0773A',kw:['steuer','rechnung','versicherung','vollmacht','putzen','gesaugt','wäsche','pflanzen','müll','aufgeräumt','einkauf','bank']},
+ zuhause:{n:'Zuhause & Orga',hex:'#B0773A',kw:['steuer','rechnung','versicherung','vollmacht','putzen','gesaugt','wäsche','pflanzen','müll','aufgeräumt','einkauf','bank','sauber','kühlschrank','geputzt','gespült','spülmaschine','staub','bad ','küche','repariert','aufgehängt','gewaschen','wohnung','keller','fenster','bettwäsche','entkalkt','ausgemistet']},
  sicherheit:{n:'Sicherheit',hex:'#14A3A0',kw:['notgroschen','depot','sparplan','tagesgeld','finanzen','vorsorge','rücklage']}
 };
 const AK=Object.keys(A);
@@ -189,7 +189,7 @@ function openCo(day){ovm='co';const D=coDay=day||TK,c=DAYS[D]&&DAYS[D].c;
  co={step:0,_l:-1,m:c?c.Stimmung:0,e:c?c.Energie:0,w:c?c.ZeitMit.slice():[],gut:c?c.Gut:'',bad:c?c.Geaergert:'',r:{},extra:{}};
  RATE.filter(x=>x.d===D&&x.q==='checkout').forEach(x=>{co.r[x.a]={f:x.f==null?undefined:x.f,e:x.e==null?undefined:x.e};if(!ACT[x.b]||!ACT[x.b].includes(x.a))(co.extra[x.b]=co.extra[x.b]||[]).push(x.a)});
  // Was über „Kopf leeren“ als geschafft kam, ist schon angetippt
- RATE.filter(x=>x.d===D&&x.q==='kopf').forEach(x=>{if(!co.r[x.a])co.r[x.a]={}});
+ RATE.filter(x=>x.d===D&&x.q==='kopf').forEach(x=>{if(!co.r[x.a])co.r[x.a]={};if(!ACT[x.b]||!ACT[x.b].includes(x.a)){const e=co.extra[x.b]=co.extra[x.b]||[];e.includes(x.a)||e.push(x.a)}});
  coRender();$('ov').classList.add('on')}
 const SYN=[[/wander|spazier/,'Wandern / Spazieren'],[/gym|training|fitness|trainier/,'Training'],[/lauf|joggen|gelaufen/,'Laufen'],[/rad gefahren|fahrrad|radfahr/,'Fahrrad'],[/zock|gespielt|playstation|ps5/,'Zocken'],[/serie/,'Serie'],[/film/,'Film'],[/kino/,'Kino'],[/gelesen|lesen|buch/,'Lesen'],[/sauna/,'Sauna'],[/putz/,'Putzen'],[/wäsche|gewaschen/,'Wäsche'],[/aufgeräumt|aufräum/,'Aufräumen'],[/eingekauft|einkaufen/,'Einkaufen'],[/gekocht|kochen/,'Kochen'],[/mails/,'Mails'],[/meeting/,'Meetings'],[/telefon|angerufen/,'Telefonat'],[/date\b/,'Date']];
 const allAct=()=>AK.flatMap(k=>ACT[k]);
@@ -296,11 +296,21 @@ function whenOf(l){let d=null,t=null;const m=l.match(/(\d{1,2})(?::(\d\d))?\s?uh
  const w=WD.findIndex(x=>l.includes(x));if(w>-1){let n=(w-TODAY.getDay()+7)%7;if(!n)n=7;d=add(TODAY,n)}
  const dm=l.match(/(\d{1,2})\.(\d{1,2})\.(\d{2,4})?/);if(dm){d=new Date(dm[3]?(+dm[3]<100?2000+ +dm[3]:+dm[3]):TODAY.getFullYear(),+dm[2]-1,+dm[1]);if(!dm[3]&&d<TODAY)d.setFullYear(d.getFullYear()+1)}
  return d||t?{d:d?ds(d):ds(TODAY),t}:null}
+/** Erkennt Erledigtes („Kühlschrank sauber gemacht“, „habe die Steuer erledigt“). Was nach Zukunft oder Pflicht klingt, bleibt eine Aufgabe. */
+const NOPART=/^(gehalt|gesundheit|geschenk|gespräch|gericht|gesicht|getränk|gebiet|bericht|betrag|verlust|vertrag|erbe|gerät|gewicht|geburt|gemeinschaft)/;
+function isDone(l){if(/(montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|\d{1,2}\.\d{1,2}\.)/.test(l)&&!/\b(gemacht|erledigt|geschafft|war|gewesen|hatte)\b/.test(l))return false;
+ if(/\b(morgen|übermorgen|uhr|muss|müssen|musst|sollte|sollen|soll|will|wollte|möchte|nächste[nrs]?|bis|noch nicht|nicht vergessen|zu [a-zäöüß]+en)\b/.test(l))return false;
+ if(/\b(gemacht|erledigt|geschafft|fertig|war|waren|gewesen|bin|habe|hab|hatte|heute geschafft)\b/.test(l))return true;
+ const w=(l.match(/[a-zäöüß]+/g)||[]).pop()||'';if(NOPART.test(w))return false;
+ return /^[a-zäöüß]{0,6}ge[a-zäöüß]{2,}(t|en)$/.test(w)||/^(be|ver|er|ent|zer)[a-zäöüß]{3,}t$/.test(w)||/[a-zäöüß]{3,}iert$/.test(w)}
+/** Macht aus „Ich habe heute den Kühlschrank sauber gemacht“ den Eintrag „Kühlschrank sauber gemacht“. */
+function doneName(x){let t=x.replace(/^(ich\s+)?(habe|hab|bin|war)\s+/i,'').replace(/\b(heute|gestern|vorgestern|gerade|eben|endlich|schon|mal)\b/gi,' ').replace(/^\s*(den|die|das|dem|der|meinen|meine|mein)\s+/i,'').replace(/\s+/g,' ').trim();return t?t[0].toUpperCase()+t.slice(1):x}
 function parseDump(t){const kw=w=>w.toLowerCase().split(/[^a-zäöüß]+/).filter(x=>x.length>=4),near=(list,l)=>list.find(x=>kw(x).some(w=>l.includes(w.slice(0,Math.max(5,w.length-2)))));
  return t.split(/[,\n;]| und dann | und /).map(x=>x.trim()).filter(Boolean).map(x=>{const l=x.toLowerCase();
   const who=S.personen.find(pp=>pp.Name&&new RegExp('\\b'+String(pp.Name).toLowerCase().split(' ')[0]+'\\b').test(l));const person=who?String(who.Name):(/partner|freundin\b/.test(l)?'Partner':'');
   if(/jeden|jede |täglich|immer/.test(l))return {o:x,m:0,t:'Neue Routine',c:'rout',b:x.replace(/^(jeden|jede)\s+/i,''),typ:'routine',ex:'Liegt im Eingang, kommt als Vorschlag in deine Routinen',u:1};
-  const act=synAct(l);if(act&&/(war|habe|hab |bin|gewesen|heute|gemacht|ge[a-zäöü]+t\b)/.test(l)&&!/(morgen|übermorgen|uhr)/.test(l))return {o:x,m:1,t:'Geschafft',c:'gesch',b:act,typ:'geschafft',bereich:actArea(act),person,ex:A[actArea(act)].n+(person?' · mit '+person:'')};
+  if(isDone(l)){const act=synAct(l),nm=act||doneName(x),k=act?actArea(act):guess(l),dt=/\bvorgestern\b/.test(l)?ds(add(TODAY,-2)):/\bgestern\b/.test(l)?ds(add(TODAY,-1)):'';
+   return {o:x,m:act?1:0,t:'Geschafft',c:'gesch',b:nm,typ:'geschafft',bereich:k,person,datum:dt,ex:A[k].n+(person?' · mit '+person:'')+(dt?' · '+(dt===ds(add(TODAY,-1))?'gestern':'vorgestern'):'')}}
   const w=whenOf(l);if(w&&/(montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|übermorgen|morgen\b|uhr|\d{1,2}\.\d{1,2}\.)/.test(l)){const ti=x.replace(/\b(am|um|ab)\b/gi,' ').replace(/\b(übermorgen|morgen|heute|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag)\b/gi,' ').replace(/\d{1,2}(:\d\d)?\s?uhr/gi,' ').replace(/\d{1,2}\.\d{1,2}\.(\d{2,4})?/g,' ').replace(/\s+/g,' ').trim()||x;return {o:x,m:0,t:'Neuer Termin',c:'term',b:ti[0].toUpperCase()+ti.slice(1),typ:'termin',datum:w.d,zeit:w.t,ex:'Google Kalender · '+pd(w.d).toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'numeric'})+(w.t?' '+w.t:' ganztags')};}
   const kf=l.match(/^(.+?)\s+(kaufen|besorgen|holen)$/);if(kf){const it=kf[1].replace(/^(noch|neue?n?)\s+/,'');const onList=S.einkauf.find(z=>String(z.Artikel).toLowerCase().includes(it));
    return onList?{o:x,m:1,t:'Einkaufsliste',c:'eink',b:String(onList.Artikel),typ:'einkauf-da',ex:'Steht schon drauf'}:{o:x,m:0,t:'Einkaufsliste',c:'eink',b:it[0].toUpperCase()+it.slice(1),typ:'einkauf',ex:'Neu auf die Liste'}}
@@ -312,7 +322,7 @@ function parseDump(t){const kw=w=>w.toLowerCase().split(/[^a-zäöüß]+/).filte
 function dumpHtml(){const canUndo=x=>dumpDone&&!x.zur&&x.eid&&!/-da$/.test(x.typ);const row=(x,i)=>'<div class="row'+(x.u?' u':'')+(x.zur?' zur':'')+(canUndo(x)?' hasu':'')+'"><span class="o">„'+esc(x.o)+'“</span><b>'+esc(x.b)+'</b><span class="ty" style="background:'+CAT[x.c][0]+';color:'+CAT[x.c][1]+'">'+x.t+'</span><span class="ex">'+esc(x.zur?'Zurückgenommen':x.u?'Unsicher. Wird heute Abend geprüft.':x.ex)+'</span>'+(canUndo(x)?'<span class="acts2"><button data-act="dumpUndo" data-i="'+i+'">Rückgängig</button></span>':'')+'</div>';
  const it=dumpItems,m=it.map((x,i)=>[x,i]).filter(a=>a[0].m),n=it.map((x,i)=>[x,i]).filter(a=>!a[0].m),un=it.filter(x=>x.u).length;
  return '<div class="in dmp"><div style="display:flex;align-items:center"><h2 style="margin:0">Kopf leeren</h2><button class="x" data-act="dumpClose" aria-label="Schließen" style="margin-left:auto;border:0;background:rgba(15,36,32,.06);width:44px;height:44px;border-radius:50%">'+ic('x',20)+'</button></div>'+
- (dumpBusy?'<div class="s" style="margin-top:14px">'+ic('sparkle',16)+' Wird abgelegt …</div>':dumpDone?'<div class="sum">'+ic('sparkle',18)+'<span><b>Abgelegt.</b> '+m.length+' Dinge zugeordnet, '+n.length+' neu angelegt.'+(un?' Bei '+un+' war ich unsicher, die prüft heute Abend Claude.':' Alles eindeutig.')+'</span></div>':'<div class="s" style="margin:6px 0 14px">Einfach drauflos, mit Komma getrennt. MINERVA ordnet zu und legt direkt ab.</div><div class="en"><input id="dumpin" placeholder="z. B. war mit Lena wandern, Reisepass verlängern" autocomplete="off" aria-label="Kopf leeren"><button class="mic" data-act="mic" aria-label="Einsprechen">'+ic('mic',22)+'</button></div>')+
+ (dumpBusy?'<div class="s" style="margin-top:14px">'+ic('sparkle',16)+' Wird abgelegt …</div>':dumpDone?'<div class="sum">'+ic('sparkle',18)+'<span><b>Abgelegt.</b> '+m.length+' Dinge zugeordnet, '+n.length+' neu angelegt.'+(un?' Bei '+un+' war ich unsicher, die prüft heute Abend Claude.':' Alles eindeutig.')+'</span></div>':'<div class="s" style="margin:6px 0 14px">Einfach drauflos, mit Komma getrennt. Was du gemacht hast, landet bei Geschafft, was noch ansteht, bei den Aufgaben.</div><div class="en"><input id="dumpin" placeholder="z. B. Kühlschrank sauber gemacht, Reisepass verlängern" autocomplete="off" aria-label="Kopf leeren"><button class="mic" data-act="mic" aria-label="Einsprechen">'+ic('mic',22)+'</button></div>')+
  (m.length?'<div class="grpL">Zugeordnet · '+m.length+'</div>'+m.map(a=>row(a[0],a[1])).join(''):'')+(n.length?'<div class="grpL">Neu angelegt · '+n.length+'</div>'+n.map(a=>row(a[0],a[1])).join(''):'')+
  (dumpDone?'<div style="display:flex;gap:10px;margin-top:10px"><button class="btn" style="min-height:48px" data-act="dumpMore">Noch etwas</button><button class="btn p" style="min-height:48px;flex:1" data-act="dumpClose">Passt</button></div>':'')+'</div>'}
 function openDump(){dumpItems=[];dumpDone=false;dumpBusy=false;$('sheet').innerHTML=dumpHtml();$('sheet').classList.add('on');setTimeout(()=>$('dumpin')&&$('dumpin').focus(),60)}
@@ -323,7 +333,7 @@ function doDump(v){dumpItems=parseDump(v);dumpBusy=true;$('sheet').innerHTML=dum
  .catch(e=>{dumpBusy=false;dumpItems=[];$('sheet').innerHTML=dumpHtml();toast(e.message);const i=$('dumpin');if(i)i.value=v})}
 
 /* ---------- Rendern ---------- */
-const NAV=[['heute','Heute','grid'],['rueckblick','Rückblick','wave'],['aufgaben','Aufgaben','tasks'],['kalender','Kalender','cal'],
+const NAV=[['heute','Heute','grid'],['rueckblick','Rückblick','wave'],['aufgaben','Aufgaben & Einkauf','tasks'],['kalender','Kalender','cal'],
  ['gesundheit','Gesundheit','pulse'],['finanzen','Finanzen','wallet'],['ziele','Ziele & Träume','flag'],['menschen','Menschen','users'],['freizeit','Freizeit','play'],
  ['zuhause','Zuhause','home'],['kueche','Küche','pot'],['packliste','Packliste','bag'],['chronik','Chronik','book'],['importe','Importe','up'],['kompass','ADHS-Kompass','compass'],['sep'],['routinen','Routinen','repeat'],['einstellungen','Einstellungen','gear']];
 function renderRail(){$('rail').style.display='';$('rail').innerHTML='<div class="lg" aria-hidden="true">M</div>'+NAV.map(n=>n[0]==='sep'?'<span class="sep"></span>':'<button class="nav" data-go="'+n[0]+'" aria-label="'+n[1]+'" data-label="'+n[1]+'"'+(route===n[0]?' aria-current="page"':'')+(OLD[n[0]]?' style="opacity:.6"':'')+'>'+ic(n[2])+'</button>').join('');

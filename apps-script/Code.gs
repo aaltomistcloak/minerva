@@ -2594,7 +2594,9 @@ function v6Ablegen(items) {
           ref = 'Kalender:' + ev.getId();
         } else if (typ === 'geschafft') {
           ref = 'Bewertungen:' + newId_('bw');
-          appendRow_('Bewertungen', { ID: ref.split(':')[1], Datum: "'" + heute, Aktivitaet: text_(it.ziel, 80), Bereich: v6Bereich_(it.bereich), Freude: '', Energie: '', Quelle: 'kopf', Erstellt: new Date() });
+          // „gestern“/„vorgestern“ kommt als Datum mit; nie in der Zukunft, höchstens 6 Tage zurück
+          const dg = /^\d{4}-\d{2}-\d{2}$/.test(String(it.datum || '')) && it.datum <= heute && (new Date(heute) - new Date(it.datum)) <= 6 * 864e5 ? it.datum : heute;
+          appendRow_('Bewertungen', { ID: ref.split(':')[1], Datum: "'" + dg, Aktivitaet: text_(it.ziel, 80), Bereich: v6Bereich_(it.bereich), Freude: '', Energie: '', Quelle: 'kopf', Erstellt: new Date() });
           if (it.person) notiz = 'mit ' + text_(it.person, 60);
         } else if (typ === 'idee') {
           ref = 'Bucket_List:' + newId_('bl');
