@@ -11,7 +11,7 @@ function buLoad(force){if(buBusy||(!force&&buT&&Date.now()-buT<6e5))return;buBus
 const TOPF={
  'Gehalt':'ein','Sonstige Einnahmen':'ein','Kapitalerträge':'ein',
  'Miete & Wohnungssuche':'not','Lebensmittel':'not','Mobilität':'not','Versicherungen':'not','Internet & Mobilfunk':'not','Drogerie & Friseur':'not','Strom':'not','Arzt & Apotheke':'not','Gebühren & Steuern':'not',
- 'Weiterbildung':'leb','Urlaub':'leb','Elektronik':'leb','Einrichtung & Ausstattung':'leb','Gaming':'leb','Restaurants & Imbiss':'leb','Geschenke':'leb','Sport & Wellness':'leb','Bekleidung':'leb','Kino & Veranstaltungen':'leb','KI- & Software-Abos':'leb','Hobbys & Erlebnisse':'leb','Ausgehen (Bars, Clubs)':'leb','Streaming':'leb',
+ 'Weiterbildung':'leb','Urlaub':'leb','Elektronik':'leb','Einrichtung & Ausstattung':'leb','Gaming':'leb','Restaurants & Imbiss':'leb','Geschenke':'leb','Sport & Wellness':'leb','Bekleidung':'leb','Kino & Veranstaltungen':'leb','KI- & Software-Abos':'leb','Hobbys & Erlebnisse':'leb','Ausgehen (Bars, Clubs)':'leb','Streaming':'leb','Sonstiges':'leb',
  'Kapitalanlage':'spar','Spenden':'spende','Bargeld':'offen','Noch zuordnen':'offen','Umbuchung eigene Konten':'weg','Auslage Arbeitgeber':'weg','PayPal-Einzug':'weg'};
 const KATS=Object.keys(TOPF).filter(k=>k!=='PayPal-Einzug');
 const TOPFN={not:['Notwendig','#0C2B25'],leb:['Lebensstil','#8E7CF0'],spar:['Sparen','#14A3A0'],spende:['Spenden','#D0638F'],offen:['Offen','#A8B5B1']};
