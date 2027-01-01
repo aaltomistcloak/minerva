@@ -1362,9 +1362,11 @@ function buLoad(force){if(buBusy||(!force&&buT&&Date.now()-buT<6e5))return;buBus
 const TOPF={
  'Gehalt':'ein','Sonstige Einnahmen':'ein','Kapitalerträge':'ein',
  'Miete & Wohnungssuche':'not','Lebensmittel':'not','Mobilität':'not','Versicherungen':'not','Internet & Mobilfunk':'not','Drogerie & Friseur':'not','Strom':'not','Arzt & Apotheke':'not','Gebühren & Steuern':'not',
- 'Weiterbildung':'leb','Urlaub':'leb','Elektronik':'leb','Einrichtung & Ausstattung':'leb','Gaming':'leb','Restaurants & Imbiss':'leb','Geschenke':'leb','Sport & Wellness':'leb','Bekleidung':'leb','Kino & Veranstaltungen':'leb','KI- & Software-Abos':'leb','Hobbys & Erlebnisse':'leb','Ausgehen (Bars, Clubs)':'leb','Streaming':'leb',
+ 'Weiterbildung':'leb','Urlaub':'leb','Elektronik':'leb','Einrichtung & Ausstattung':'leb','Gaming':'leb','Restaurants & Imbiss':'leb','Geschenke':'leb','Sport & Wellness':'leb','Bekleidung':'leb','Kino & Veranstaltungen':'leb','KI- & Software-Abos':'leb','Hobbys & Erlebnisse':'leb','Ausgehen (Bars, Clubs)':'leb','Streaming':'leb','Sonstiges':'leb',
  'Kapitalanlage':'spar','Spenden':'spende','Bargeld':'offen','Noch zuordnen':'offen','Umbuchung eigene Konten':'weg','Auslage Arbeitgeber':'weg','PayPal-Einzug':'weg'};
 const KATS=Object.keys(TOPF).filter(k=>k!=='PayPal-Einzug');
+/* Anzeigename; im Sheet bleibt der Schlüssel „Urlaub“. */
+const KN=c=>c==='Urlaub'?'Urlaub & Ausflüge':c;
 const TOPFN={not:['Notwendig','#0C2B25'],leb:['Lebensstil','#8E7CF0'],spar:['Sparen','#14A3A0'],spende:['Spenden','#D0638F'],offen:['Offen','#A8B5B1']};
 
 /** Buchungen je Monat und Kategorie. PayPal-Abbuchungen vom Giro zählen nur, solange kein PayPal-Auszug den Zeitraum abdeckt. */
@@ -1392,14 +1394,14 @@ function flussCard(C){const zr=C.voll.slice(-fZeit);if(!zr.length)return '';
   '<div class="fein"><b>'+eur(ein)+'</b><span>Einnahmen im Schnitt, '+(zr.length>1?mShort(zr[0])+' bis '+mShort(zr[zr.length-1]):monName(zr[0]))+'</span></div>'+
   '<div class="fstack" role="img" aria-label="Aufteilung der Einnahmen">'+top.filter(x=>x.v>0).map(x=>'<i style="width:'+(x.v/basis*100)+'%;background:'+TOPFN[x.k][1]+'" data-tip="'+TOPFN[x.k][0]+': '+eur(x.v)+'"></i>').join('')+(rest>0?'<i style="width:'+(rest/basis*100)+'%;background:#BFE8DA" data-tip="Übrig: '+eur(rest)+'"></i>':'')+'</div>'+
   '<div class="fleg">'+top.filter(x=>x.v>=1).map(x=>'<span><i style="background:'+TOPFN[x.k][1]+'"></i>'+TOPFN[x.k][0]+' <b>'+eur(x.v)+'</b>'+(ein>0?' · '+Math.round(x.v/ein*100)+' %':'')+'</span>').join('')+'<span><i style="background:'+(rest>=0?'#BFE8DA':'#8E7CF0')+'"></i>'+(rest>=0?'Bleibt übrig':'Fehlt')+' <b>'+eur(Math.abs(rest))+'</b></span></div>'+
-  '<div class="fkats">'+zeig.map(([c,v])=>'<button class="fkat" data-act="fz.kat" data-k="'+esc(c)+'" aria-expanded="'+(fKat===c)+'"><span class="n">'+esc(c)+'</span>'+bar(v/mx*100,katCol(c))+'<b>'+eur(v)+'</b></button>'+(fKat===c?katDetail(C,c,zr):'')).join('')+'</div>'+
+  '<div class="fkats">'+zeig.map(([c,v])=>'<button class="fkat" data-act="fz.kat" data-k="'+esc(c)+'" aria-expanded="'+(fKat===c)+'"><span class="n">'+esc(KN(c))+'</span>'+bar(v/mx*100,katCol(c))+'<b>'+eur(v)+'</b></button>'+(fKat===c?katDetail(C,c,zr):'')).join('')+'</div>'+
   (list.length>8?'<button class="btn" data-act="fz.mehr" style="margin-top:10px">'+(fMehr?'Weniger zeigen':'Alle '+list.length+' Kategorien')+'</button>':''))}
 
 function katDetail(C,c,zr){const set=new Set(zr),l=C.R.filter(x=>set.has(x.d.slice(0,7))&&(x.c===c||(c==='PayPal ohne Auszug'&&x.c==='PayPal-Einzug')));
  const wer={};l.forEach(x=>wer[x.n]=(wer[x.n]||0)-x.a);
  const top=Object.entries(wer).sort((a,b)=>b[1]-a[1]).slice(0,5),einzel=l.slice().sort((a,b)=>a.d<b.d?1:-1).slice(0,12);
  return '<div class="fdet"><div class="s">Am meisten an</div>'+top.map(([n,v])=>'<div class="fz"><span>'+esc(n)+'</span><b>'+eur(v)+'</b></div>').join('')+'<div class="s" style="margin-top:10px">Zuletzt gebucht</div>'+einzel.map(buZeile).join('')+'</div>'}
-const buZeile=x=>'<div class="fz"><span><small>'+pd(x.d).getDate()+'.'+(pd(x.d).getMonth()+1)+'.</small> '+esc(x.n)+'</span><b>'+eur(x.a,2)+'</b><select class="ss" data-act2="bu.kat" data-id="'+esc(x.id)+'" aria-label="Kategorie">'+KATS.map(k=>'<option'+(k===x.c?' selected':'')+'>'+esc(k)+'</option>').join('')+(KATS.includes(x.c)?'':'<option selected>'+esc(x.c)+'</option>')+'</select></div>';
+const buZeile=x=>'<div class="fz"><span><small>'+pd(x.d).getDate()+'.'+(pd(x.d).getMonth()+1)+'.</small> '+esc(x.n)+'</span><b>'+eur(x.a,2)+'</b><select class="ss" data-act2="bu.kat" data-id="'+esc(x.id)+'" aria-label="Kategorie">'+KATS.map(k=>'<option value="'+esc(k)+'"'+(k===x.c?' selected':'')+'>'+esc(KN(k))+'</option>').join('')+(KATS.includes(x.c)?'':'<option selected>'+esc(x.c)+'</option>')+'</select></div>';
 
 function monatCard(C){const l=C.voll.slice(-12);if(l.length<2)return '';if(!l.includes(fMon))fMon=l[l.length-1];
  const aus=m=>['not','leb','spende','offen'].reduce((a,k)=>a+C.M[m].topf[k],0),mx=Math.max(1,...l.map(m=>Math.max(C.M[m].ein,aus(m))));
@@ -1410,7 +1412,7 @@ function monatCard(C){const l=C.voll.slice(-12);if(l.length<2)return '';if(!l.in
   '<div class="fmon">'+l.map(m=>'<button data-act="fz.mon" data-m="'+m+'" aria-pressed="'+(m===fMon)+'" aria-label="'+monName(m)+'" data-tip="'+monName(m)+': '+eur(C.M[m].ein)+' rein, '+eur(aus(m))+' ausgegeben"><span><i style="height:'+(Math.max(0,C.M[m].ein)/mx*100)+'%;background:#BFE8DA"></i><i style="height:'+(Math.max(0,aus(m))/mx*100)+'%;background:#0C2B25"></i></span>'+MO[+m.slice(5)-1].slice(0,3)+'</button>').join('')+'</div>'+
   '<div class="fleg"><span><i style="background:#BFE8DA"></i>Einnahmen</span><span><i style="background:#0C2B25"></i>Ausgaben ohne Sparen</span></div>'+
   '<div class="fein" style="margin-top:14px"><b>'+(quote==null?'–':quote+' %')+'</b><span>von den Einnahmen nicht ausgegeben im '+monName(fMon)+'</span></div>'+
-  (vor.length>=3?(diff.length?'<div class="s" style="margin:6px 0">Anders als üblich (Median der 6 Monate davor)</div>'+diff.map(x=>'<div class="fz"><span>'+esc(x.c)+'<small> üblich '+eur(x.typ)+'</small></span><b>'+eur(x.ist)+'</b><em class="'+(x.d>0?'mehr':'weniger')+'">'+(x.d>0?'+':'−')+eur(Math.abs(x.d))+'</em></div>').join(''):'<div class="s">Alles im üblichen Rahmen.</div>'):''))}
+  (vor.length>=3?(diff.length?'<div class="s" style="margin:6px 0">Anders als üblich (Median der 6 Monate davor)</div>'+diff.map(x=>'<div class="fz"><span>'+esc(KN(x.c))+'<small> üblich '+eur(x.typ)+'</small></span><b>'+eur(x.ist)+'</b><em class="'+(x.d>0?'mehr':'weniger')+'">'+(x.d>0?'+':'−')+eur(Math.abs(x.d))+'</em></div>').join(''):'<div class="s">Alles im üblichen Rahmen.</div>'):''))}
 
 /** Wiederkehrend: gleicher Empfänger in mindestens 4 der letzten 6 Monate, Beträge ähnlich. */
 function fixCard(C){const zr=C.voll.slice(-6),set=new Set(zr),g={};
@@ -1431,11 +1433,11 @@ function budgetCard(C){if(C.voll.length<3)return '';
  return card('w12','Budgets '+monName(m),
   '<div class="fein"><b>'+eur(Math.abs(rest))+'</b><span>'+(rest>=0?'noch frei':'über dem Budget')+' · '+eur(sumI)+' von '+eur(sumB)+'</span></div>'+
   (m===TK.slice(0,7)?'<div class="s" style="margin-bottom:8px">Stand '+pd(C.last).getDate()+'.'+(pd(C.last).getMonth()+1)+'. Der Monat läuft noch.</div>':'')+
-  l.map(x=>'<div class="fbud"><span class="n">'+esc(x.c)+'</span>'+bar(x.ist/x.b*100,x.ist>x.b?'#8E7CF0':'#0E6B57')+'<span class="w"><b>'+eur(x.ist)+'</b> von '+eur(x.b)+(x.ist>x.b?' <em class="mehr">+'+eur(x.ist-x.b)+'</em>':'')+'</span></div>').join('')+
-  (ohne.length?'<div class="s" style="margin-top:10px;line-height:1.5">Ohne Budget: '+ohne.map(x=>esc(x.c)+' '+eur(x.v)).join(', ')+'</div>':'')+
+  l.map(x=>'<div class="fbud"><span class="n">'+esc(KN(x.c))+'</span>'+bar(x.ist/x.b*100,x.ist>x.b?'#8E7CF0':'#0E6B57')+'<span class="w"><b>'+eur(x.ist)+'</b> von '+eur(x.b)+(x.ist>x.b?' <em class="mehr">+'+eur(x.ist-x.b)+'</em>':'')+'</span></div>').join('')+
+  (ohne.length?'<div class="s" style="margin-top:10px;line-height:1.5">Ohne Budget: '+ohne.map(x=>esc(KN(x.c))+' '+eur(x.v)).join(', ')+'</div>':'')+
   '<button class="btn" data-act="fz.budget" style="margin-top:12px">Budgets ändern</button>')}
 function budgetForm(){const C=buCalc(),B=budgets(C),eig=(FIN&&FIN.budgets)||{};
- form('Budgets im Monat',budgetKats().map((c,i)=>({k:'b'+i,l:c,t:'number',v:B[c]||'',h:eig[c]!=null?'selbst gesetzt':''})),v=>{const neu={};
+ form('Budgets im Monat',budgetKats().map((c,i)=>({k:'b'+i,l:KN(c),t:'number',v:B[c]||'',h:eig[c]!=null?'selbst gesetzt':''})),v=>{const neu={};
   budgetKats().forEach((c,i)=>{const w=v['b'+i],z=w===''?0:Math.max(0,Math.round(+w));if(eig[c]!=null||z!==(B[c]||0))neu[c]=z});
   return api('v6Einstellung','BUDGETS',JSON.stringify(neu)).then(()=>{if(FIN){FIN.budgets=neu;try{localStorage.setItem(LSF,JSON.stringify(FIN))}catch(e){}}render(false);toast('Budgets gespeichert')}).catch(e=>{toast(e.message);throw e})})}
 
@@ -1465,7 +1467,7 @@ function jahrCard(C){const J=+TK.slice(0,4),jetzt=C.voll.filter(m=>m.startsWith(
  return card('w12',(J-1)+' gegen '+J,'<div class="s" style="margin-bottom:8px">Jeweils '+MO[+jetzt[0].slice(5)-1]+' bis '+MO[+jetzt[jetzt.length-1].slice(5)-1]+'</div>'+
   '<div class="tbl"><table><thead><tr><th></th><th>'+(J-1)+'</th><th>'+J+'</th><th>Unterschied</th></tr></thead><tbody>'+zeilen.map(z=>'<tr><td>'+z[0]+'</td><td>'+eur(z[1])+'</td><td><b>'+eur(z[2])+'</b></td><td>'+(z[2]-z[1]>0?'+':'−')+eur(Math.abs(z[2]-z[1]))+'</td></tr>').join('')+'</tbody></table></div>'+
   '<div class="fleg" style="margin-top:12px"><span><i style="background:#8FC2B3"></i>'+(J-1)+'</span><span><i style="background:#0C2B25"></i>'+J+'</span></div>'+
-  kats.map(x=>'<div class="fjahr"><span class="n">'+esc(x[0])+'</span><span class="b">'+bar(x[1]/mx*100,'#8FC2B3')+bar(x[2]/mx*100,'#0C2B25')+'</span><span class="w"><b>'+eur(x[2])+'</b><small>'+eur(x[1])+'</small></span>'+diff(x[1],x[2])+'</div>').join(''))}
+  kats.map(x=>'<div class="fjahr"><span class="n">'+esc(KN(x[0]))+'</span><span class="b">'+bar(x[1]/mx*100,'#8FC2B3')+bar(x[2]/mx*100,'#0C2B25')+'</span><span class="w"><b>'+eur(x[2])+'</b><small>'+eur(x[1])+'</small></span>'+diff(x[1],x[2])+'</div>').join(''))}
 
 function offenCard(C){const l=C.R.filter(x=>x.c==='Noch zuordnen'&&x.d.slice(0,4)>=String(+TK.slice(0,4)-1)).sort((a,b)=>a.d<b.d?1:-1);
  if(!l.length)return '';
